@@ -1,0 +1,49 @@
+# URL m3u8
+
+![Biểu tượng URL m3u8](res/mipmap-xhdpi/ic_launcher.png)
+
+Ứng dụng Android tìm link playlist HLS (`.m3u8`) khi mở trang livestream trong trình duyệt tích hợp. App cũng kiểm tra từng kênh trong danh sách M3U qua URL.
+
+## Cách dùng
+
+### Lấy link M3U8
+
+1. Dán URL trang livestream vào thanh địa chỉ, rồi bấm **OK**. App mở sẵn TV360 khi khởi động.
+2. Chọn kênh hoặc bấm phát trong trang. Link tìm được hiện phía dưới cùng tên kênh và chất lượng video nếu xác định được.
+3. Chạm vào URL để sao chép. Bấm **▶** màu tím để mở URL trong trình duyệt mặc định của thiết bị.
+
+Danh sách hiện tối đa 5 dòng cùng lúc. Vuốt trong danh sách để xem thêm. Bấm biểu tượng cạnh nút **OK** để đổi giữa chế độ máy tính và điện thoại.
+
+### Kiểm tra danh sách M3U
+
+1. Bấm **m3u Check** ở góc trên bên phải.
+2. Dán URL danh sách M3U và bấm **Kiểm tra**.
+3. Kết quả hiện **OK** khi app đọc được dữ liệu luồng, hoặc **FAILED** kèm lý do khi kiểm tra thất bại.
+
+Một số link livestream có thời hạn hoặc cần phiên đăng nhập của trang nguồn.
+
+## Mở project và build APK
+
+Thiết bị chạy Android 7.0 (API 24) trở lên. Để build, dùng Android SDK Platform 35 và JDK 17. Project dùng Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. [Bảng tương thích của Android Developers](https://developer.android.com/build/releases/agp-8-7-0-release-notes)
+
+```sh
+git clone https://github.com/thanhthovn/urlm3u8.git
+```
+
+Trong Android Studio, chọn **File → Open**, mở thư mục `urlm3u8` vừa clone và chờ Gradle Sync hoàn tất.
+
+Để build APK debug, chạy lệnh tương ứng từ thư mục project.
+
+**Windows**
+
+```powershell
+.\gradlew.bat assembleDebug
+```
+
+**macOS hoặc Linux**
+
+```sh
+./gradlew assembleDebug
+```
+
+APK debug nằm trong `build/outputs/apk/debug/`. Để tạo APK release, dùng **Build → Generate Signed App Bundle or APK** trong Android Studio và chọn keystore bằng đường dẫn đầy đủ trên máy của bạn. [Hướng dẫn ký ứng dụng Android](https://developer.android.com/studio/publish/app-signing)
