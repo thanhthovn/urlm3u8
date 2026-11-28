@@ -8,7 +8,7 @@
 
 ### Lấy link M3U8
 
-1. Dán URL trang livestream vào thanh địa chỉ, rồi bấm **OK**. App mở sẵn TV360 khi khởi động.
+1. Dán URL trang livestream vào thanh địa chỉ, rồi bấm **OK**.
 2. Chọn kênh hoặc bấm phát trong trang. Link tìm được hiện phía dưới cùng tên kênh và chất lượng video nếu xác định được.
 3. Chạm vào URL để sao chép. Bấm **▶** màu tím để mở URL trong trình duyệt mặc định của thiết bị.
 
