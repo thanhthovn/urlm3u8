@@ -1,0 +1,25 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'URL m3u8'
+
+// Android Studio can reuse the bare filename from a previous signing attempt.
+def signingFileProperty = 'android.injected.signing.store.file'
+def signingProperties = gradle.startParameter.projectProperties
+def existingReleaseKey = new File(settingsDir.parentFile, 'urlm3u8')
+if (signingProperties[signingFileProperty] == 'urlm3u8' && existingReleaseKey.isFile()) {
+    gradle.startParameter.projectProperties = signingProperties + [
+        (signingFileProperty): existingReleaseKey.absolutePath
+    ]
+}
