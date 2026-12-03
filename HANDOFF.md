@@ -12,8 +12,6 @@ Cập nhật ngày 03/12/2026.
 
 Ứng dụng tên **URL m3u8**, viết bằng Java, package `vn.url24p24.m3u8`. Project dùng Android SDK 35, JDK 17, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. Android tối thiểu là 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Với APK release, chọn keystore bằng đường dẫn tuyệt đối để Gradle tìm đúng tệp.
 
-Bản Python dùng Streamlink và Playwright là thử nghiệm trước đây trong repo riêng. [Repo Python](https://github.com/thanhthovn/url24p24)
-
 ## Luồng OverThinking
 
 1. **OverThinking** tải `TVThanhTho.m3u` trên nhánh `main`, đọc tên kênh, `tvg-id` nếu có và URL hiện tại. Trình quét kiểm tra dữ liệu luồng từng kênh. Kết quả gồm **OK**, **FAILED** và danh sách tên kênh lỗi. App lưu các kênh lỗi vào `balance.json` rồi tự đóng màn hình quét để hiện báo cáo. Nút **Tunning** chỉ khả dụng khi có kênh lỗi. [Playlist đầu vào và đích push](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
