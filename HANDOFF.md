@@ -7,7 +7,7 @@ Cập nhật ngày 03/12/2026.
 | Vị trí trong workspace | Vai trò |
 | --- | --- |
 | `work/m3u8-android` | Project Android đang phát triển. Mở thư mục này bằng Android Studio để dùng bản có nút **OverThinking**. |
-| `urlm3u8-github` | Checkout dùng để cập nhật mã nguồn trên GitHub. Luồng OverThinking mới hiện ở project phát triển bên trên. Khi chuẩn bị phát hành mã, đồng bộ các tệp nguồn đã đổi sang checkout này trước khi commit. [Repo mã nguồn Android](https://github.com/thanhthovn/urlm3u8) |
+| `urlm3u8-github` | Checkout dùng để commit và push mã nguồn. Mã OverThinking, tài nguyên và cấu hình build đã được đồng bộ từ project phát triển. Với các lần sửa sau, đồng bộ tệp đã đổi trước khi commit. [Repo mã nguồn Android](https://github.com/thanhthovn/urlm3u8) |
 | `work/iospremium-idkey` | Checkout chứa playlist, danh mục kênh và workflow quét định kỳ. [Repo dữ liệu](https://github.com/thanhthovn/iOSPremium) |
 
 Ứng dụng tên **URL m3u8**, viết bằng Java, package `vn.url24p24.m3u8`. Project dùng Android SDK 35, JDK 17, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. Android tối thiểu là 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Với APK release, chọn keystore bằng đường dẫn tuyệt đối để Gradle tìm đúng tệp.

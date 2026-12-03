@@ -2,6 +2,10 @@
     package="vn.url24p24.m3u8" android:versionCode="1" android:versionName="1.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -13,6 +17,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/AppTheme" android:allowBackup="false"
         android:usesCleartextTraffic="true" android:enableOnBackInvokedCallback="false">
+        <service android:name=".M3uCheckService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <activity android:name=".M3uCheckActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".MainActivity" android:exported="true"

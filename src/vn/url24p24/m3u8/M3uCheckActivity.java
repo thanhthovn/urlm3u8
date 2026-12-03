@@ -1,8 +1,11 @@
 package vn.url24p24.m3u8;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Build;
@@ -19,16 +22,9 @@ import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
-
 public final class M3uCheckActivity extends Activity {
-    static final String EXTRA_LIST_URL = "list_url";
-    private static final int WORKERS = 4;
+    static final String EXTRA_OVERTHINKING_SCAN_ID = "overthinking_scan_id";
+    private static final String ASKED_NOTIFICATIONS = "asked_notifications";
     private static final int BACKGROUND = 0xff101815;
     private static final int TEXT = 0xfff1fbf6;
     private static final int MUTED = 0xffaec9bd;
@@ -48,35 +44,29 @@ public final class M3uCheckActivity extends Activity {
         }
     }
 
-    private final ExecutorService workers = Executors.newFixedThreadPool(WORKERS);
-    private List<M3uProbe.Channel> channels = Collections.emptyList();
-    private Status[] statuses = new Status[0];
-    private String[] failures = new String[0];
-    private String[] qualities = new String[0];
+    private final Runnable scanChanged = this::refreshResults;
+    private M3uCheckService.Scan scan;
     private ResultAdapter adapter;
     private ProgressBar progress;
+    private TextView title;
     private TextView summary;
     private Button stop;
-    private boolean stopped;
-    private int passed;
-    private int failed;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildScreen();
-        String url = getIntent().getStringExtra(EXTRA_LIST_URL);
-        if (url == null) {
-            showLoadError("Bạn chưa nhập link danh sách.");
-            return;
+        if (state == null && M3uCheckService.isChecking()) {
+            askForNotifications();
         }
-        workers.execute(() -> {
-            try {
-                List<M3uProbe.Channel> entries = M3uProbe.load(url);
-                runOnUiThread(() -> startChecks(entries));
-            } catch (IOException error) {
-                runOnUiThread(() -> showLoadError(error.getMessage()));
-            }
-        });
+    }
+
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            && !getPreferences(MODE_PRIVATE).getBoolean(ASKED_NOTIFICATIONS, false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean(ASKED_NOTIFICATIONS, true).apply();
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
     }
 
     private void buildScreen() {
@@ -104,13 +94,13 @@ public final class M3uCheckActivity extends Activity {
         back.setOnClickListener(view -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(-2, dp(48)));
 
-        TextView title = label("Kiểm tra M3U", 20, TEXT);
+        title = label("Kiểm tra M3U", 20, TEXT);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
         stop = button("Dừng");
-        stop.setOnClickListener(view -> stopChecks());
+        stop.setOnClickListener(view -> M3uCheckService.stopCheck(this));
         bar.addView(stop, new LinearLayout.LayoutParams(-2, dp(48)));
 
         summary = label("Đang tải danh sách M3U…", 14, MUTED);
@@ -131,119 +121,83 @@ public final class M3uCheckActivity extends Activity {
         root.addView(results, new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
-    private void startChecks(List<M3uProbe.Channel> entries) {
-        if (stopped || isFinishing()) {
-            return;
+    private void refreshResults() {
+        scan = M3uCheckService.latestScan();
+        int requestedScanId = getIntent().getIntExtra(EXTRA_OVERTHINKING_SCAN_ID, 0);
+        if (requestedScanId != 0) {
+            if (scan == null || scan.id != requestedScanId) {
+                finish();
+                return;
+            }
+            if (!scan.running) {
+                setResult(RESULT_OK, new Intent().putExtra(EXTRA_OVERTHINKING_SCAN_ID, scan.id));
+                finish();
+                return;
+            }
         }
-        channels = entries;
-        statuses = new Status[entries.size()];
-        failures = new String[entries.size()];
-        qualities = new String[entries.size()];
-        progress.setIndeterminate(false);
-        progress.setMax(entries.size());
-        updateSummary();
-        adapter.notifyDataSetChanged();
-
-        AtomicInteger next = new AtomicInteger();
-        for (int worker = 0; worker < Math.min(WORKERS, entries.size()); worker++) {
-            workers.execute(() -> {
-                while (!Thread.currentThread().isInterrupted()) {
-                    int position = next.getAndIncrement();
-                    if (position >= entries.size()) {
-                        return;
-                    }
-                    runOnUiThread(() -> updateRow(position, Status.CHECKING, null, null));
-                    M3uProbe.CheckResult result = M3uProbe.check(entries.get(position));
-                    Status outcome = result.failure == null ? Status.OK : Status.FAILED;
-                    runOnUiThread(() -> updateRow(position, outcome, result.failure, result.quality));
-                }
-            });
-        }
-    }
-
-    private void updateRow(int position, Status state, String reason, String quality) {
-        if (stopped || isFinishing()) {
-            return;
-        }
-        statuses[position] = state;
-        failures[position] = reason;
-        qualities[position] = quality;
-        if (state == Status.OK) {
-            passed++;
-        } else if (state == Status.FAILED) {
-            failed++;
-        }
-        if (state != Status.CHECKING) {
-            updateSummary();
-        }
-        adapter.notifyDataSetChanged();
-    }
-
-    private void updateSummary() {
-        int done = passed + failed;
-        summary.setText((stopped ? "Đã dừng · " : "") + done + "/" + channels.size()
-            + " kênh · OK " + passed + " · FAILED " + failed);
-        progress.setProgress(done);
-        if (done == channels.size()) {
-            stop.setVisibility(View.INVISIBLE);
-            workers.shutdown();
-        }
-    }
-
-    private void showLoadError(String reason) {
-        if (stopped || isFinishing()) {
-            return;
-        }
-        summary.setText("Không tải được danh sách M3U."
-            + (TextUtils.isEmpty(reason) ? "" : " " + reason));
-        summary.setTextColor(ALERT);
-        stop.setVisibility(View.INVISIBLE);
-        progress.setVisibility(View.INVISIBLE);
-        workers.shutdown();
-    }
-
-    private void stopChecks() {
-        stopped = true;
-        workers.shutdownNow();
-        stop.setVisibility(View.INVISIBLE);
-        progress.setIndeterminate(false);
-        if (channels.isEmpty()) {
-            summary.setText("Đã dừng tải danh sách.");
+        boolean running = scan != null && scan.running;
+        boolean saving = scan != null && scan.savingBalance();
+        title.setText(scan != null && scan.haiLong ? "OverThinking" : "Kiểm tra M3U");
+        stop.setVisibility(running && !saving ? View.VISIBLE : View.INVISIBLE);
+        progress.setVisibility(scan != null && scan.error == null ? View.VISIBLE : View.INVISIBLE);
+        summary.setTextColor(scan == null || scan.error != null ? ALERT : MUTED);
+        if (scan == null) {
+            summary.setText("Hãy quay lại để bắt đầu lượt kiểm tra mới.");
+        } else if (scan.error != null) {
+            summary.setText(scan.error);
+        } else if (scan.channels.isEmpty()) {
+            progress.setIndeterminate(running);
+            summary.setText(running ? "Đang tải danh sách M3U…" : "Đã dừng tải danh sách.");
         } else {
-            updateSummary();
-            adapter.notifyDataSetChanged();
+            progress.setIndeterminate(false);
+            progress.setMax(scan.channels.size());
+            progress.setProgress(scan.completed());
+            String counts = (scan.cancelled ? "Đã dừng · " : "") + scan.completed() + "/"
+                + scan.channels.size() + " kênh · OK " + scan.passed + " · FAILED " + scan.failed;
+            if (saving) {
+                counts += "\nĐang lưu balance.json…";
+            } else if (scan.haiLong && !running && !scan.cancelled) {
+                counts += "\nĐã lưu balance.json.";
+            }
+            summary.setText(counts);
         }
+        adapter.notifyDataSetChanged();
     }
 
     private void showChannel(int position) {
-        M3uProbe.Channel channel = channels.get(position);
-        String reason = failures[position];
+        M3uProbe.Channel channel = scan.channels.get(position);
+        M3uProbe.CheckResult result = scan.results[position];
+        String reason = result == null ? null : result.failure;
+        String quality = result == null ? null : result.quality;
         new AlertDialog.Builder(this)
             .setTitle(channel.name)
             .setMessage(channel.url + "\n\n" + statusLabel(position)
-                + (TextUtils.isEmpty(qualities[position]) ? "" : "\n" + qualities[position])
+                + (TextUtils.isEmpty(quality) ? "" : "\n" + quality)
                 + (reason == null ? "" : "\n" + reason))
             .setPositiveButton("Đóng", null)
             .show();
     }
 
     private Status statusAt(int position) {
-        return statuses[position] == null ? Status.PENDING : statuses[position];
+        M3uProbe.CheckResult result = scan.results[position];
+        if (result == null) {
+            return scan.checking[position] ? Status.CHECKING : Status.PENDING;
+        }
+        return result.failure == null ? Status.OK : Status.FAILED;
     }
 
     private String statusLabel(int position) {
         Status status = statusAt(position);
-        return stopped && (status == Status.CHECKING || status == Status.PENDING)
-            ? "Chưa dò xong" : status.label;
+        return scan.cancelled && scan.results[position] == null ? "Chưa dò xong" : status.label;
     }
 
     private final class ResultAdapter extends BaseAdapter {
         @Override public int getCount() {
-            return channels.size();
+            return scan == null ? 0 : scan.channels.size();
         }
 
         @Override public M3uProbe.Channel getItem(int position) {
-            return channels.get(position);
+            return scan.channels.get(position);
         }
 
         @Override public long getItemId(int position) {
@@ -254,14 +208,17 @@ public final class M3uCheckActivity extends Activity {
             ResultRow row = recycled instanceof ResultRow
                 ? (ResultRow) recycled : new ResultRow(M3uCheckActivity.this);
             M3uProbe.Channel channel = getItem(position);
+            M3uProbe.CheckResult result = scan.results[position];
+            String quality = result == null ? null : result.quality;
+            String reason = result == null ? null : result.failure;
             row.name.setText(channel.name);
             row.url.setText(channel.url);
             row.status.setText(statusLabel(position));
             row.status.setTextColor(statusAt(position).color);
-            row.quality.setText(qualities[position]);
-            row.quality.setVisibility(TextUtils.isEmpty(qualities[position]) ? View.GONE : View.VISIBLE);
-            row.reason.setText(failures[position]);
-            row.reason.setVisibility(failures[position] == null ? View.GONE : View.VISIBLE);
+            row.quality.setText(quality);
+            row.quality.setVisibility(TextUtils.isEmpty(quality) ? View.GONE : View.VISIBLE);
+            row.reason.setText(reason);
+            row.reason.setVisibility(reason == null ? View.GONE : View.VISIBLE);
             return row;
         }
     }
@@ -326,9 +283,14 @@ public final class M3uCheckActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    @Override protected void onDestroy() {
-        stopped = true;
-        workers.shutdownNow();
-        super.onDestroy();
+    @Override protected void onStart() {
+        super.onStart();
+        M3uCheckService.observe(scanChanged);
+        refreshResults();
+    }
+
+    @Override protected void onStop() {
+        M3uCheckService.removeObserver(scanChanged);
+        super.onStop();
     }
 }

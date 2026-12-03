@@ -22,6 +22,15 @@ Danh sách hiện tối đa 5 dòng cùng lúc. Vuốt trong danh sách để xe
 
 Một số link livestream có thời hạn hoặc cần phiên đăng nhập của trang nguồn.
 
+### Sửa playlist với OverThinking
+
+1. Bấm **OverThinking** để kiểm tra playlist đã cấu hình và xem báo cáo kênh lỗi.
+2. Bấm **Tunning** để tìm link thay thế cho các kênh lỗi.
+3. Bấm **Thay thế vào file M3U** để xem bản playlist hoàn chỉnh. App giữ nguyên tên kênh gốc.
+4. Bấm **Push lên GitHub**, nhập token hoặc chọn `school.txt`, rồi xác nhận cập nhật.
+
+Quy trình đầy đủ và cấu hình nguồn kênh có trong [tài liệu bàn giao](HANDOFF.md).
+
 ## Mở project và build APK
 
 Thiết bị chạy Android 7.0 (API 24) trở lên. Để build, dùng Android SDK Platform 35 và JDK 17. Project dùng Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. [Bảng tương thích của Android Developers](https://developer.android.com/build/releases/agp-8-7-0-release-notes)

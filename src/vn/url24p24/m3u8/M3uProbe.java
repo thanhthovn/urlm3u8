@@ -33,18 +33,28 @@ final class M3uProbe {
     private static final int SAMPLE_SIZE = 512;
     private static final int MAX_CANDIDATES = 4;
     private static final int MEDIA_TIMEOUT = 12000;
+    private static final Pattern EXTINF_ATTRIBUTE = Pattern.compile(
+        "(?:^|\\s)([A-Za-z0-9_-]+)\\s*=\\s*(?:\"([^\"]*)\"|([^,\\s]+))");
 
     static final class Channel {
         final String name;
         final String url;
         final String userAgent;
         final String referer;
+        final boolean hasDeclaredName;
+        final String tvgId;
 
         Channel(String name, String url, String userAgent, String referer) {
+            this(name, url, userAgent, referer, true, null);
+        }
+
+        private Channel(String name, String url, String userAgent, String referer, boolean hasDeclaredName, String tvgId) {
             this.name = name;
             this.url = url;
             this.userAgent = userAgent;
             this.referer = referer;
+            this.hasDeclaredName = hasDeclaredName;
+            this.tvgId = tvgId;
         }
     }
 
@@ -123,19 +133,22 @@ final class M3uProbe {
     static List<Channel> parseList(String text, URI base) throws IOException {
         List<Channel> channels = new ArrayList<>();
         if (text.startsWith("#EXTM3U") && text.contains("\n#EXT-X-")) {
-            channels.add(new Channel(fallbackName(base), base.toString(), null, null));
+            channels.add(new Channel(fallbackName(base), base.toString(), null, null, false, null));
             return channels;
         }
 
         boolean extended = text.startsWith("#EXTM3U");
         String name = "";
+        String tvgId = null;
         String userAgent = null;
         String referer = null;
         for (String raw : text.split("\\r?\\n")) {
             String line = raw.trim();
             if (line.startsWith("#EXTINF:")) {
                 extended = true;
-                name = channelTitle(line);
+                int separator = channelNameSeparator(line);
+                name = channelTitle(line, separator);
+                tvgId = extinfTvgId(line, separator < 0 ? line.length() : separator);
                 userAgent = null;
                 referer = null;
             } else if (line.startsWith("#EXTVLCOPT:")) {
@@ -174,8 +187,9 @@ final class M3uProbe {
                 String channelName = name.isEmpty()
                     ? (resolved == null ? "Kênh " + (channels.size() + 1) : fallbackName(resolved))
                     : name;
-                channels.add(new Channel(channelName, address, userAgent, referer));
+                channels.add(new Channel(channelName, address, userAgent, referer, !name.isEmpty(), tvgId));
                 name = "";
+                tvgId = null;
                 userAgent = null;
                 referer = null;
             }
@@ -186,22 +200,39 @@ final class M3uProbe {
         return channels;
     }
 
-    private static String channelTitle(String line) {
+    private static int channelNameSeparator(String line) {
         boolean quoted = false;
         for (int index = 8; index < line.length(); index++) {
             char character = line.charAt(index);
             if (character == '"') {
                 quoted = !quoted;
             } else if (character == ',' && !quoted) {
-                String displayName = line.substring(index + 1).trim();
-                if (!displayName.isEmpty()) {
-                    return displayName;
-                }
-                break;
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    private static String channelTitle(String line, int separator) {
+        if (separator >= 0) {
+            String displayName = line.substring(separator + 1).trim();
+            if (!displayName.isEmpty()) {
+                return displayName;
             }
         }
         String name = attribute(line, "tvg-name");
         return name == null ? "" : name.trim();
+    }
+
+    private static String extinfTvgId(String line, int end) {
+        Matcher attributes = EXTINF_ATTRIBUTE.matcher(line).region(8, end);
+        while (attributes.find()) {
+            if (attributes.group(1).equalsIgnoreCase("tvg-id")) {
+                String value = attributes.group(2) == null ? attributes.group(3) : attributes.group(2);
+                return value.trim().isEmpty() ? null : value;
+            }
+        }
+        return null;
     }
 
     private static String fallbackName(URI address) {
@@ -221,8 +252,17 @@ final class M3uProbe {
     }
 
     static CheckResult check(Channel channel) {
+        return check(channel, false);
+    }
+
+    static CheckResult checkLive(Channel channel) {
+        return check(channel, true);
+    }
+
+    private static CheckResult check(Channel channel, boolean liveOnly) {
         try {
-            String quality = verifyStream(parseUri(channel.url), channel, 0, deadline(MEDIA_TIMEOUT), new HashSet<>());
+            String quality = verifyStream(parseUri(channel.url), channel, 0, deadline(MEDIA_TIMEOUT),
+                new HashSet<>(), liveOnly);
             return new CheckResult(null, quality);
         } catch (SocketTimeoutException timeout) {
             return new CheckResult("Hết thời gian chờ.", null);
@@ -293,7 +333,8 @@ final class M3uProbe {
         return Integer.parseInt(size[0]) > 0 ? Integer.parseInt(size[1]) : 0;
     }
 
-    private static String verifyStream(URI url, Channel channel, int depth, long deadline, Set<URI> visited)
+    private static String verifyStream(URI url, Channel channel, int depth, long deadline, Set<URI> visited,
+        boolean liveOnly)
         throws IOException {
         if (depth >= 4 || !visited.add(url)) {
             throw new IOException("Playlist lồng nhau hoặc lặp lại.");
@@ -303,7 +344,7 @@ final class M3uProbe {
         try (Response response = open(url, channel, null, deadline)) {
             byte[] prefix = peek(response.body, deadline);
             if (!utf8(prefix).startsWith("#EXTM3U")) {
-                if (isMedia(prefix, response.connection.getContentType())) {
+                if (!liveOnly && isMedia(prefix, response.connection.getContentType())) {
                     return null;
                 }
                 throw new IOException("Máy chủ không trả dữ liệu media.");
@@ -321,7 +362,7 @@ final class M3uProbe {
                     continue;
                 }
                 try {
-                    String verified = verifyStream(resolve(base, line), channel, depth + 1, deadline, visited);
+                    String verified = verifyStream(resolve(base, line), channel, depth + 1, deadline, visited, liveOnly);
                     String advertised = parseQuality(manifest, base).label;
                     return advertised == null ? verified : advertised;
                 } catch (IOException unavailable) {
@@ -334,6 +375,9 @@ final class M3uProbe {
             throw failure;
         }
 
+        if (liveOnly && manifest.contains("#EXT-X-ENDLIST")) {
+            throw new IOException("Playlist đã kết thúc hoặc là video theo yêu cầu.");
+        }
         List<Segment> segments = new ArrayList<>();
         List<Segment> parts = new ArrayList<>();
         String key = null;
