@@ -2,68 +2,83 @@
 
 Cập nhật ngày 03/12/2026.
 
-## Mở đúng project
+## Project và repo
 
-| Vị trí trong workspace | Vai trò |
+| Thư mục trong workspace | Dùng để làm gì |
 | --- | --- |
-| `work/m3u8-android` | Project Android đang phát triển. Mở thư mục này bằng Android Studio để dùng bản có nút **OverThinking**. |
-| `urlm3u8-github` | Checkout dùng để commit và push mã nguồn. Mã OverThinking, tài nguyên và cấu hình build đã được đồng bộ từ project phát triển. Với các lần sửa sau, đồng bộ tệp đã đổi trước khi commit. [Repo mã nguồn Android](https://github.com/thanhthovn/urlm3u8) |
-| `work/iospremium-idkey` | Checkout chứa playlist, danh mục kênh và workflow quét định kỳ. [Repo dữ liệu](https://github.com/thanhthovn/iOSPremium) |
+| `work/m3u8-android` | Project đang phát triển. Mở thư mục này trong Android Studio để build APK có các thay đổi mới nhất. |
+| `urlm3u8-github` | Checkout để commit và push mã Android. Mã hiện tại đã được đồng bộ vào thư mục này và còn thay đổi cục bộ chờ commit. [Repo mã Android](https://github.com/thanhthovn/urlm3u8) |
+| `work/iospremium-idkey` | Checkout chứa playlist, danh mục kênh và workflow cập nhật định kỳ. Nút **Push lên GitHub** trong APK cập nhật playlist tại repo này. [Repo dữ liệu](https://github.com/thanhthovn/iOSPremium) |
 
-Ứng dụng tên **URL m3u8**, viết bằng Java, package `vn.url24p24.m3u8`. Project dùng Android SDK 35, JDK 17, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. Android tối thiểu là 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Với APK release, chọn keystore bằng đường dẫn tuyệt đối để Gradle tìm đúng tệp.
+App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 17, Android SDK Platform 35, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. App hỗ trợ từ Android 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Khi ký bản release, chọn keystore bằng đường dẫn tuyệt đối.
 
-## Luồng OverThinking
+## Kiểm tra và sửa playlist bằng OverThinking
 
-1. **OverThinking** tải `TVThanhTho.m3u` trên nhánh `main`, đọc tên kênh, `tvg-id` nếu có và URL hiện tại. Trình quét kiểm tra dữ liệu luồng từng kênh. Kết quả gồm **OK**, **FAILED** và danh sách tên kênh lỗi. App lưu các kênh lỗi vào `balance.json` rồi tự đóng màn hình quét để hiện báo cáo. Nút **Tunning** chỉ khả dụng khi có kênh lỗi. [Playlist đầu vào và đích push](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
-2. **Tunning** đọc `balance.json` và tải `idkey.tsv`. Với từng kênh lỗi, app ưu tiên đối chiếu `tvg-id`, sau đó dùng tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. App bỏ qua cột trống, thử phát link tìm được và chuyển sang kênh tiếp theo ngay khi có một link đạt. Khi kết thúc, app tự hiện số kênh lỗi, số kênh có link thay thế và danh sách kênh chưa sửa được. Mục **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. [Danh mục kênh](https://github.com/thanhthovn/iOSPremium/blob/main/idkey.tsv)
-3. **Thay thế vào file M3U** lưu bản xem trước trên thiết bị và mở toàn bộ playlist để duyệt. App thay URL trên các dòng khớp, giữ nguyên tên kênh, `tvg-id` và metadata gốc. Nút thay thế chỉ khả dụng khi đã tìm được ít nhất một link có thể áp dụng.
-4. **Push lên GitHub** mở hộp nhập token hoặc nút **Chọn school.txt**. `school.txt` là tệp trên thiết bị, chứa một dòng token GitHub có quyền **Contents: Read and write** cho repo `thanhthovn/iOSPremium`. Sau khi chọn tệp, app nhớ quyền đọc để điền lại ở những lần sau. App cập nhật `TVThanhTho.m3u` trên `main` sau khi xác nhận và hiện thông báo thành công hoặc lỗi. Nếu playlist trên GitHub đổi kể từ lúc tạo bản xem trước, chạy lại **OverThinking** để làm việc trên phiên bản mới.
+1. Bấm **OverThinking** ở góc trên bên phải. App điền sẵn URL `TVThanhTho.m3u`. Có thể nhập URL playlist khác. Bấm **OK** để bắt đầu kiểm tra hoặc bấm **Nhấn để xem kết quả kiểm tra trước đó** để mở lại báo cáo hoàn tất gần nhất. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
+2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json`, tự đóng màn hình quét và mở báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
+3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/iOSPremium/blob/main/idkey.tsv)
+4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
+5. Bấm **Thay thế vào file M3U** để lưu và mở toàn bộ bản xem trước trên thiết bị. App chỉ đổi URL tại các mục đã khớp, giữ tên kênh, `tvg-id` và metadata gốc. Với playlist khác nguồn mặc định, app lưu `playlist-da-cap-nhat.m3u`.
 
-### Tệp dữ liệu trên thiết bị
+## Push playlist và lưu token
+
+- Bản xem trước của `TVThanhTho.m3u` có nút **Push lên GitHub**. Dùng token có quyền **Contents: Read and write** cho `thanhthovn/iOSPremium`. Có thể nhập tay hoặc chọn `school.txt` chứa một dòng token.
+- Khi xác nhận, app lưu token dạng mã hóa AES-GCM bằng khóa trong Android Keystore để tự điền lần sau. Nếu lần xác nhận gần nhất dùng `school.txt`, app ưu tiên đọc lại tệp và dùng token đã lưu khi tệp không đọc được. Token được che trong ô nhập.
+- Hộp tiến trình hiện lúc lưu token và cập nhật GitHub. Xong, app tự mở lại toàn bộ bản M3U và hiện kết quả ở phía trên. Bản M3U vẫn xem được khi push lỗi. Nếu bản nguồn trên GitHub đã thay đổi kể từ lúc tạo bản xem trước, app báo xung đột phiên bản. Chạy lại **OverThinking** để lấy bản hiện tại.
+- Đích cập nhật là `TVThanhTho.m3u` trên nhánh `main`. Giữ `school.txt`, token, keystore và `local.properties` trên thiết bị hoặc máy phát triển.
+
+### Dữ liệu riêng của app
 
 | Tệp | Nội dung |
 | --- | --- |
-| `balance.json` | Các mục FAILED của lượt kiểm tra hoàn tất, gồm tên, URL hiện tại, `tvg-id` nếu có và thông tin cần cho bước dò. |
-| `out.json` | Các mục không đối chiếu được kênh trong `idkey.tsv`. Báo cáo **Tunning** còn liệt kê các kênh đã khớp danh mục nhưng chưa có link thay thế dùng được. |
-| `TVThanhTho.m3u` | Bản xem trước được lưu khi bấm **Thay thế vào file M3U**. |
-| `forlong-report.json` | Báo cáo đã áp dụng và mã phiên bản playlist nguồn dùng để kiểm tra khi push. Tên tệp được giữ để tương thích với phiên bản trước. |
+| `balance.json` | URL nguồn, số kênh OK và các mục FAILED của lượt quét hoàn tất gần nhất. Mục lỗi có tên, link, `tvg-id` nếu có và thông tin cần cho Tunning. |
+| `out.json` | Các kênh không tìm thấy mục tương ứng trong `idkey.tsv`. Báo cáo **Tunning** còn liệt kê kênh khớp danh mục nhưng chưa tìm được link phát. |
+| `TVThanhTho.m3u`, `playlist-da-cap-nhat.m3u` | Bản M3U đã áp dụng thay thế, tùy playlist đầu vào. |
+| `forlong-report.json` | Báo cáo đã áp dụng và mã phiên bản playlist nguồn nếu có đích push. |
 
-Tệp trên nằm trong vùng dữ liệu riêng của app. Giữ `school.txt`, token, keystore và `local.properties` trên thiết bị hoặc máy phát triển. Khi chia sẻ log, chỉ dùng thông tin cần chẩn đoán vì URL luồng có thể chứa token phát.
+## Danh mục kênh và lịch GitHub Actions
 
-## Danh mục kênh và lịch quét GitHub
+- Header của `idkey.tsv` là `name`, `tvg-id`, `url360`, `urlfpt`, `urlvtv`, `urllocal`, `urlhash`, phân cách bằng tab. `tvg-id` dùng dạng bỏ dấu `#`. Danh mục giữ thứ tự dòng hiện có. ID trang nguồn nằm trong URL.
+- Workflow **tunning url tv** được đặt lúc **23:00 giờ Việt Nam**, có lượt dự phòng **23:35** nếu chưa có lượt tự động thành công trong khung giờ. Khi chạy tay, chọn TV360, VTVgo hoặc cả hai. Tùy chọn **preview** thử ID 1–4 và giữ nguyên tệp. [Workflow](https://github.com/thanhthovn/iOSPremium/actions/workflows/update-idkey.yml)
+- Lượt đầy đủ rà ID **1–512** để lấy tên và URL trang kênh. TV360 cập nhật `url360`, VTVgo cập nhật `urlvtv`. Script giữ các dòng hiện có và các cột `urlfpt`, `urllocal`, `urlhash`. App tìm và kiểm tra URL phát trong bước **Tunning**.
 
-- Header của `idkey.tsv` theo thứ tự `name`, `tvg-id`, `url360`, `urlfpt`, `urlvtv`, `urllocal`, `urlhash`. Các cột được phân cách bằng tab. `tvg-id` được lưu bỏ dấu `#`. Danh mục giữ thứ tự dòng hiện có. ID trang nguồn nằm trong URL.
-- Workflow **tunning url tv** được cấu hình chạy lúc **23:00 giờ Việt Nam**, có lượt dự phòng **23:35** nếu chưa có lượt tự động thành công trong khung giờ. Chạy tay có thể chọn TV360, VTVgo hoặc cả hai. Tùy chọn **preview** thử ID 1–4 và giữ tệp hiện tại. [Workflow GitHub Actions](https://github.com/thanhthovn/iOSPremium/actions/workflows/update-idkey.yml)
-- Lượt đầy đủ quét ID **1–512** để lấy **tên kênh và URL trang kênh**. Kết quả từ TV360 cập nhật `url360` và kết quả từ VTVgo cập nhật `urlvtv`. Script giữ dữ liệu ở `urlfpt`, `urllocal`, `urlhash` và giữ các dòng đã có. Việc tìm URL phát diễn ra trong **Tunning** của app.
+## Trình duyệt tích hợp
 
-## Tính năng ngoài OverThinking
-
-- **m3u Check** kiểm tra một danh sách M3U bất kỳ do người dùng nhập.
-- Trình duyệt tích hợp chỉ điền URL mặc định khi khởi động. Người dùng bấm **OK** để mở trang. Nút sau **OK** chuyển giữa chế độ máy tính và điện thoại.
-- Danh sách link nằm sát đáy, co theo số dòng và hiển thị tối đa 5 link cùng lúc. Cuộn để xem thêm. Chạm URL để sao chép. Nút **▶** màu tím mở link ở trình duyệt mặc định. Chất lượng video hiện khi xác định được.
-- Màn hình kiểm tra M3U dùng foreground service. **Tunning** dùng WebView và dừng khi màn hình chính chuyển sang trạng thái tạm dừng. Khả năng trang web tiếp tục phát khi khóa màn hình phụ thuộc vào thiết bị, WebView và trang nguồn. Nút tên app ở góc trái đóng ứng dụng.
+- App điền URL mặc định nhưng chỉ mở trang khi người dùng bấm **OK**. Nút cạnh **OK** đổi chế độ máy tính hoặc điện thoại. Chế độ máy tính dùng chuỗi User-Agent theo định dạng Edge trên Windows trong Android WebView. Trang có thể vẫn giới hạn phát theo nền tảng hoặc yêu cầu DRM.
+- Danh sách M3U8 sát đáy hiện tối đa 5 link cùng lúc và cuộn khi có thêm kết quả. Chạm URL để chép toàn bộ link, hoặc nhấn giữ rồi chọn **Sao chép URL**. Nút **▶** màu tím mở link bằng trình duyệt mặc định. Chất lượng hiện khi app xác định được.
+- M3U8 có token có thể hết hạn. Nếu token có trường `exp`, đổi giá trị Unix này sang giờ Việt Nam để đọc mốc hết hạn. Việc kiểm tra link có phát được dựa trên phản hồi thực tế của máy chủ. Giữ URL có token trong phạm vi cần dùng khi chia sẻ log.
+- Lượt kiểm tra M3U chạy bằng foreground service. **Tunning** sử dụng WebView và dừng khi màn hình chính tạm dừng. Việc web tiếp tục phát lúc khóa màn hình phụ thuộc thiết bị và trang. Bấm tên app ở góc trái để đóng ứng dụng.
 
 ## Điểm vào mã nguồn
 
-| Tệp | Nơi bắt đầu khi sửa |
+Mã Java nằm ở `work/m3u8-android/src/vn/url24p24/m3u8`. Cấu hình build và giao diện nằm ở `build.gradle`, `AndroidManifest.xml` và `res` của project.
+
+| Tệp | Vai trò |
 | --- | --- |
-| `MainActivity.java` | Giao diện chính, WebView, báo cáo OverThinking và Tunning, nút thay thế M3U, xem trước và mở hộp nhập token. |
-| `M3uCheckActivity.java`, `M3uCheckService.java`, `M3uProbe.java` | Màn hình quét, dịch vụ kiểm tra luồng, đọc danh sách M3U, trả kết quả về màn hình chính sau khi lưu balance. |
-| `Tv360Reference.java`, `Tv360ChannelIndex.java` | Đọc `idkey.tsv`, sắp thứ tự nguồn, chuẩn hóa `tvg-id` và đối chiếu tên kênh. |
-| `PlaylistMaintenance.java`, `OutReport.java`, `ForLongReport.java` | Tệp báo cáo, chọn dòng cần sửa và ghi bản M3U cục bộ. |
-| `GitHubPlaylist.java`, `GitHubTokenFile.java` | Tải dữ liệu, kiểm tra phiên bản trước khi push, chọn và đọc `school.txt`. |
-| `scripts/update_idkey.py`, `.github/workflows/update-idkey.yml` | Script và lịch cập nhật danh mục kênh trong repo dữ liệu. |
+| `MainActivity.java` | Thanh công cụ, WebView, báo cáo OverThinking và Tunning, áp dụng M3U, hộp token, tiến trình và kết quả push. |
+| `M3uCheckActivity.java`, `M3uCheckService.java`, `M3uProbe.java` | Màn hình quét, kiểm tra luồng, đọc playlist và trả báo cáo sau khi lưu balance. |
+| `LinkClipboard.java` | Sao chép URL đầy đủ và hiện phản hồi. |
+| `Tv360Reference.java`, `Tv360ChannelIndex.java` | Đọc danh mục, xác định thứ tự nguồn và đối chiếu `tvg-id` hoặc tên. |
+| `PlaylistMaintenance.java`, `OutReport.java`, `ForLongReport.java` | Đọc và ghi dữ liệu cục bộ, tìm dòng cần sửa và tạo bản xem trước. |
+| `GitHubPlaylist.java`, `GitHubTokenFile.java`, `GitHubTokenStore.java` | Tải và cập nhật playlist, đọc `school.txt` và lưu token mã hóa. |
+| `scripts/update_idkey.py`, `.github/workflows/update-idkey.yml` | Quét danh mục và cấu hình lịch chạy trong repo dữ liệu. |
 
-Mã Java của app nằm trong `work/m3u8-android/src/vn/url24p24/m3u8`. Cấu hình và tài nguyên giao diện nằm ở `build.gradle`, `AndroidManifest.xml` và `res` của cùng project.
+## Kiểm tra và phát hành
 
-## Trạng thái kiểm tra
-
-- Luồng OverThinking đã qua kiểm tra kiểu Java và API với Android SDK 35. Từ thư mục gốc workspace có thể chạy lại lệnh dưới đây. Lệnh phân tích mã nguồn và không tạo APK.
+- Mã Java hiện tại đã qua kiểm tra kiểu và API với Android SDK 35. Lệnh dưới đây chạy từ gốc workspace và chỉ phân tích mã nguồn.
 
   ```powershell
   $sdk = Join-Path $env:LOCALAPPDATA 'Android/Sdk/platforms/android-35/android.jar'
   java work/AndroidSourceCheck.java work/m3u8-android/src $sdk
   ```
 
-- Lượt thay đổi này chưa được chạy trọn luồng trên thiết bị. Sau khi tự build, cần thử trường hợp toàn bộ kênh OK và trường hợp có kênh lỗi để kiểm tra chuyển báo cáo, thứ tự nguồn dự phòng, giữ tên kênh và bản M3U xem trước.
-- Chưa thử push playlist thật bằng phiên bản OverThinking. Mốc kiểm tra tiếp theo là mở hộp token, chọn `school.txt`, xem lại bản M3U và xác nhận push khi sẵn sàng cập nhật playlist trên `main`.
+- Sau khi tự build trong Android Studio, kiểm tra quét playlist toàn kênh OK và playlist có kênh lỗi, mở lại báo cáo sau khi thoát app, sao chép một URL dài rồi đối chiếu khi dán, và kiểm tra nhóm ✓/✕ trong báo cáo **Tunning**.
+- Luồng lưu token và push mới đã qua kiểm tra mã, còn cần thử trên thiết bị. Khi thử, xác nhận hộp tiến trình xuất hiện, bản M3U mở lại kèm kết quả và lần sau ô token tự điền. Thử phát cùng một kênh trong chế độ máy tính để xác nhận TV360 có chấp nhận môi trường phát này hay không.
+- Khi cập nhật repo mã Android, dùng Terminal trong `urlm3u8-github`. Các lệnh dưới đây stage mã nguồn, tài nguyên, cấu hình build và tài liệu.
+
+  ```powershell
+  git status --short
+  git add -A -- AndroidManifest.xml HANDOFF.md README.md assets build.gradle gradle gradlew gradlew.bat res settings.gradle src
+  git commit -m "Update URL m3u8 Android app"
+  git push origin main
+  ```

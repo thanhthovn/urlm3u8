@@ -31,7 +31,7 @@ final class PlaylistMaintenance {
     static final String PLAYLIST_FILE_NAME = "TVThanhTho.m3u";
     static final String SOURCE_URL = "https://raw.githubusercontent.com/thanhthovn/iOSPremium/"
         + "refs/heads/main/" + PLAYLIST_FILE_NAME;
-    private static final URI SOURCE_URI = URI.create(SOURCE_URL);
+    private static final String CUSTOM_PREVIEW_FILE_NAME = "playlist-da-cap-nhat.m3u";
     private static final Pattern LINES = Pattern.compile("[^\\n]+");
     private static final Pattern ABSOLUTE_URL_LINE = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*://.*");
     private static final Pattern PLAYER_DESCRIPTION = Pattern.compile(
@@ -136,7 +136,27 @@ final class PlaylistMaintenance {
 
     private PlaylistMaintenance() {}
 
-    static synchronized void saveBalance(Context context, List<M3uProbe.Channel> channels,
+    static String canonicalSourceUrl(String url) {
+        if (url.equals("https://github.com/thanhthovn/iOSPremium/blob/main/" + PLAYLIST_FILE_NAME)
+            || url.equals("https://raw.githubusercontent.com/thanhthovn/iOSPremium/main/" + PLAYLIST_FILE_NAME)) {
+            return SOURCE_URL;
+        }
+        return url;
+    }
+
+    static final class Balance {
+        final String sourceUrl;
+        final int passed;
+        final List<Failure> failures;
+
+        Balance(String sourceUrl, int passed, List<Failure> failures) {
+            this.sourceUrl = sourceUrl;
+            this.passed = passed;
+            this.failures = failures;
+        }
+    }
+
+    static synchronized void saveBalance(Context context, String sourceUrl, List<M3uProbe.Channel> channels,
         M3uProbe.CheckResult[] results) throws IOException {
         if (channels.size() != results.length) {
             throw new IOException("Kết quả kiểm tra không khớp với danh sách kênh.");
@@ -153,7 +173,8 @@ final class PlaylistMaintenance {
                         .put("declaredName", channel.hasDeclaredName).put("tvgId", channel.tvgId));
                 }
             }
-            contents = new JSONObject().put("version", 1).put("channels", failed).toString();
+            contents = new JSONObject().put("version", 1).put("sourceUrl", sourceUrl)
+                .put("passed", results.length - failed.length()).put("channels", failed).toString();
         } catch (JSONException error) {
             throw new IOException("Không tạo được dữ liệu balance.json.", error);
         }
@@ -161,8 +182,12 @@ final class PlaylistMaintenance {
         writeUtf8(balanceFile(context), contents);
     }
 
-    static synchronized void savePreview(Context context, String text) throws IOException {
-        writeUtf8(new AtomicFile(new File(context.getFilesDir(), PLAYLIST_FILE_NAME)), text);
+    static String previewFileName(boolean githubSource) {
+        return githubSource ? PLAYLIST_FILE_NAME : CUSTOM_PREVIEW_FILE_NAME;
+    }
+
+    static synchronized void savePreview(Context context, String text, boolean githubSource) throws IOException {
+        writeUtf8(new AtomicFile(new File(context.getFilesDir(), previewFileName(githubSource))), text);
     }
 
     private static void writeUtf8(AtomicFile file, String text) throws IOException {
@@ -184,7 +209,7 @@ final class PlaylistMaintenance {
         }
     }
 
-    static synchronized List<Failure> loadBalance(Context context) throws IOException {
+    static synchronized Balance loadBalance(Context context) throws IOException {
         try {
             JSONObject state = readBalance(context);
             if (state.getInt("version") != 1) {
@@ -199,7 +224,7 @@ final class PlaylistMaintenance {
                     channel.optBoolean("declaredName", true),
                     channel.isNull("tvgId") ? null : channel.getString("tvgId")));
             }
-            return failures;
+            return new Balance(state.optString("sourceUrl", SOURCE_URL), state.optInt("passed", -1), failures);
         } catch (JSONException error) {
             throw new IOException("Không đọc được balance.json. Hãy chạy lại OverThinking.", error);
         }
@@ -256,10 +281,9 @@ final class PlaylistMaintenance {
         return key;
     }
 
-    static List<Failure> recoverTvgIds(String source, List<Failure> failures) throws IOException {
-        String playlist = source.startsWith("\uFEFF") ? source.substring(1) : source;
+    static List<Failure> recoverTvgIds(M3uProbe.Playlist playlist, List<Failure> failures) throws IOException {
         Map<Failure, Set<String>> idsByRow = new HashMap<>();
-        for (M3uProbe.Channel entry : M3uProbe.parseList(playlist, SOURCE_URI)) {
+        for (M3uProbe.Channel entry : M3uProbe.parseList(playlist.text, playlist.address)) {
             Failure row = new Failure(entry.name, entry.url, entry.userAgent, entry.referer);
             idsByRow.computeIfAbsent(row, ignored -> new HashSet<>()).add(entry.tvgId);
         }
@@ -277,16 +301,17 @@ final class PlaylistMaintenance {
         return recovered;
     }
 
-    static Rewrite rewrite(String source, List<Failure> failures, Map<String, Replacement> replacements,
+    static Rewrite rewrite(M3uProbe.Playlist input, List<Failure> failures, Map<String, Replacement> replacements,
         Tv360ChannelIndex reference) {
+        String source = input.text;
         boolean hasBom = source.startsWith("\uFEFF");
-        String playlist = hasBom ? source.substring(1) : source;
+        String playlist = (hasBom ? source.substring(1) : source).trim();
         if (playlist.startsWith("#EXTM3U") && playlist.contains("\n#EXT-X-")) {
             return new Rewrite(source, Collections.emptyList(), skippedNames(failures, Collections.emptyMap()));
         }
         List<M3uProbe.Channel> channels;
         try {
-            channels = M3uProbe.parseList(playlist, SOURCE_URI);
+            channels = M3uProbe.parseList(playlist, input.address);
         } catch (IOException invalid) {
             return new Rewrite(source, Collections.emptyList(), skippedNames(failures, Collections.emptyMap()));
         }

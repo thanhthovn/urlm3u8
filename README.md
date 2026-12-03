@@ -14,20 +14,14 @@
 
 Danh sách hiện tối đa 5 dòng cùng lúc. Vuốt trong danh sách để xem thêm. Bấm biểu tượng cạnh nút **OK** để đổi giữa chế độ máy tính và điện thoại.
 
-### Kiểm tra danh sách M3U
-
-1. Bấm **m3u Check** ở góc trên bên phải.
-2. Dán URL danh sách M3U và bấm **Kiểm tra**.
-3. Kết quả hiện **OK** khi app đọc được dữ liệu luồng, hoặc **FAILED** kèm lý do khi kiểm tra thất bại.
-
 Một số link livestream có thời hạn hoặc cần phiên đăng nhập của trang nguồn.
 
 ### Sửa playlist với OverThinking
 
-1. Bấm **OverThinking** để kiểm tra playlist đã cấu hình và xem báo cáo kênh lỗi.
+1. Bấm **OverThinking** ở góc trên bên phải. Giữ URL `TVThanhTho.m3u` mặc định hoặc nhập URL playlist khác, rồi bấm **OK** để kiểm tra. Dòng **Nhấn để xem kết quả kiểm tra trước đó** mở báo cáo đã lưu.
 2. Bấm **Tunning** để tìm link thay thế cho các kênh lỗi.
 3. Bấm **Thay thế vào file M3U** để xem bản playlist hoàn chỉnh. App giữ nguyên tên kênh gốc.
-4. Bấm **Push lên GitHub**, nhập token hoặc chọn `school.txt`, rồi xác nhận cập nhật.
+4. Với playlist `TVThanhTho.m3u`, bấm **Push lên GitHub**, nhập token hoặc chọn `school.txt`, rồi xác nhận cập nhật. App nhớ token và mở lại bản M3U kèm kết quả sau khi push. Với playlist khác, app lưu bản cập nhật trên thiết bị.
 
 Quy trình đầy đủ và cấu hình nguồn kênh có trong [tài liệu bàn giao](HANDOFF.md).
 

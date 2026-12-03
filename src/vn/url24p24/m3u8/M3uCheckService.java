@@ -31,7 +31,6 @@ public final class M3uCheckService extends Service {
     private static final int WORKERS = 4;
     private static final String ACTION_STOP = "vn.url24p24.m3u8.STOP_CHECK";
     private static final String EXTRA_SCAN_ID = "scan_id";
-    private static final String EXTRA_LIST_URL = "list_url";
 
     // Scan state and listeners are only accessed on the main thread.
     private static final Set<Runnable> listeners = new HashSet<>();
@@ -40,7 +39,7 @@ public final class M3uCheckService extends Service {
 
     static final class Scan {
         final int id;
-        final boolean haiLong;
+        final String sourceUrl;
         List<M3uProbe.Channel> channels = Collections.emptyList();
         M3uProbe.CheckResult[] results = new M3uProbe.CheckResult[0];
         boolean[] checking = new boolean[0];
@@ -50,9 +49,9 @@ public final class M3uCheckService extends Service {
         int passed;
         int failed;
 
-        Scan(int id, boolean haiLong) {
+        Scan(int id, String sourceUrl) {
             this.id = id;
-            this.haiLong = haiLong;
+            this.sourceUrl = sourceUrl;
         }
 
         int completed() {
@@ -60,7 +59,7 @@ public final class M3uCheckService extends Service {
         }
 
         boolean savingBalance() {
-            return haiLong && running && !channels.isEmpty() && completed() == channels.size();
+            return running && !channels.isEmpty() && completed() == channels.size();
         }
     }
 
@@ -87,22 +86,13 @@ public final class M3uCheckService extends Service {
         listeners.remove(listener);
     }
 
-    static void startCheck(Context context, String url) {
-        startCheck(context, url, false);
-    }
-
-    static void startOverThinking(Context context) {
-        startCheck(context, PlaylistMaintenance.SOURCE_URL, true);
-    }
-
-    private static void startCheck(Context context, String url, boolean haiLong) {
+    static void startOverThinking(Context context, String url) {
         if (isChecking()) {
             return;
         }
-        latest = new Scan(++nextScanId, haiLong);
+        latest = new Scan(++nextScanId, url);
         Intent intent = new Intent(context, M3uCheckService.class)
-            .putExtra(EXTRA_SCAN_ID, latest.id)
-            .putExtra(EXTRA_LIST_URL, url);
+            .putExtra(EXTRA_SCAN_ID, latest.id);
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 context.startForegroundService(intent);
@@ -151,7 +141,6 @@ public final class M3uCheckService extends Service {
         }
 
         scan = latest;
-        String url = intent.getStringExtra(EXTRA_LIST_URL);
         try {
             startScanForeground();
             PowerManager power = getSystemService(PowerManager.class);
@@ -161,16 +150,16 @@ public final class M3uCheckService extends Service {
 
             Scan current = scan;
             workers = Executors.newFixedThreadPool(WORKERS);
-            workers.execute(() -> loadChannels(current, url));
+            workers.execute(() -> loadChannels(current));
         } catch (IllegalStateException | SecurityException unavailable) {
             finish(false, "Không thể bắt đầu kiểm tra M3U trong nền.");
         }
         return START_NOT_STICKY;
     }
 
-    private void loadChannels(Scan current, String url) {
+    private void loadChannels(Scan current) {
         try {
-            List<M3uProbe.Channel> entries = M3uProbe.load(url);
+            List<M3uProbe.Channel> entries = M3uProbe.load(current.sourceUrl);
             mainThread.post(() -> startWorkers(current, entries));
         } catch (IOException | RuntimeException error) {
             mainThread.post(() -> {
@@ -191,7 +180,7 @@ public final class M3uCheckService extends Service {
         current.results = new M3uProbe.CheckResult[entries.size()];
         current.checking = new boolean[entries.size()];
         if (entries.isEmpty()) {
-            finish(false, current.haiLong ? "Danh sách M3U không có kênh để kiểm tra." : null);
+            finish(false, "Danh sách M3U không có kênh để kiểm tra.");
             return;
         }
         notifyObservers();
@@ -247,17 +236,13 @@ public final class M3uCheckService extends Service {
     }
 
     private void completeScan(Scan current) {
-        if (!current.haiLong) {
-            finish(false, null);
-            return;
-        }
         // The checks are complete. Keep the service active until the new balance is committed.
         notifyObservers();
         updateNotification();
         workers.execute(() -> {
             String error = null;
             try {
-                PlaylistMaintenance.saveBalance(this, current.channels, current.results);
+                PlaylistMaintenance.saveBalance(this, current.sourceUrl, current.channels, current.results);
             } catch (IOException | RuntimeException unavailable) {
                 error = "Đã kiểm tra xong, nhưng không lưu được balance.json.";
             }
@@ -335,7 +320,7 @@ public final class M3uCheckService extends Service {
             builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dừng", stop);
         }
         return builder.setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(scan.haiLong ? "OverThinking" : "Kiểm tra M3U")
+            .setContentTitle("OverThinking")
             .setContentText(detail)
             .setProgress(total, scan.completed(), total == 0)
             .setOngoing(true)

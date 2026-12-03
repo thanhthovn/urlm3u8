@@ -123,14 +123,34 @@ final class M3uProbe {
 
     private M3uProbe() {}
 
-    static List<Channel> load(String url) throws IOException {
-        long deadline = deadline(25000);
-        try (Response response = open(parseUri(url), null, null, deadline)) {
-            return parseList(readText(response.body, LIST_LIMIT, deadline), response.address);
+    static final class Playlist {
+        final String text;
+        final URI address;
+
+        Playlist(String text, URI address) {
+            this.text = text;
+            this.address = address;
         }
     }
 
+    static Playlist loadPlaylist(String url) throws IOException {
+        long deadline = deadline(25000);
+        try (Response response = open(parseUri(url), null, null, deadline)) {
+            String text = new String(readBytes(response.body, LIST_LIMIT, deadline), StandardCharsets.UTF_8);
+            return new Playlist(text, response.address);
+        }
+    }
+
+    static List<Channel> load(String url) throws IOException {
+        Playlist playlist = loadPlaylist(url);
+        return parseList(playlist.text, playlist.address);
+    }
+
     static List<Channel> parseList(String text, URI base) throws IOException {
+        text = text.trim();
+        if (text.startsWith("\uFEFF")) {
+            text = text.substring(1).trim();
+        }
         List<Channel> channels = new ArrayList<>();
         if (text.startsWith("#EXTM3U") && text.contains("\n#EXT-X-")) {
             channels.add(new Channel(fallbackName(base), base.toString(), null, null, false, null));
@@ -522,13 +542,17 @@ final class M3uProbe {
     }
 
     private static String readText(InputStream input, int limit, long deadline) throws IOException {
+        return utf8(readBytes(input, limit, deadline));
+    }
+
+    private static byte[] readBytes(InputStream input, int limit, long deadline) throws IOException {
         ByteArrayOutputStream result = new ByteArrayOutputStream();
         byte[] data = new byte[8192];
         while (true) {
             checkTime(deadline);
             int bytes = input.read(data);
             if (bytes < 0) {
-                return utf8(result.toByteArray());
+                return result.toByteArray();
             }
             if (result.size() + bytes > limit) {
                 throw new IOException("Danh sách M3U vượt quá giới hạn tải.");

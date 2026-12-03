@@ -33,7 +33,7 @@ public final class M3uCheckActivity extends Activity {
 
     private enum Status {
         PENDING("Chờ", MUTED), CHECKING("Đang dò", MUTED),
-        OK("OK", MINT), FAILED("FAILED", ALERT);
+        OK("✓ OK", MINT), FAILED("FAILED", ALERT);
 
         final String label;
         final int color;
@@ -48,7 +48,6 @@ public final class M3uCheckActivity extends Activity {
     private M3uCheckService.Scan scan;
     private ResultAdapter adapter;
     private ProgressBar progress;
-    private TextView title;
     private TextView summary;
     private Button stop;
 
@@ -94,7 +93,7 @@ public final class M3uCheckActivity extends Activity {
         back.setOnClickListener(view -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(-2, dp(48)));
 
-        title = label("Kiểm tra M3U", 20, TEXT);
+        TextView title = label("OverThinking", 20, TEXT);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
@@ -115,6 +114,7 @@ public final class M3uCheckActivity extends Activity {
 
         ListView results = new ListView(this);
         results.setDividerHeight(dp(1));
+        results.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
         adapter = new ResultAdapter();
         results.setAdapter(adapter);
         results.setOnItemClickListener((parent, row, position, id) -> showChannel(position));
@@ -137,7 +137,6 @@ public final class M3uCheckActivity extends Activity {
         }
         boolean running = scan != null && scan.running;
         boolean saving = scan != null && scan.savingBalance();
-        title.setText(scan != null && scan.haiLong ? "OverThinking" : "Kiểm tra M3U");
         stop.setVisibility(running && !saving ? View.VISIBLE : View.INVISIBLE);
         progress.setVisibility(scan != null && scan.error == null ? View.VISIBLE : View.INVISIBLE);
         summary.setTextColor(scan == null || scan.error != null ? ALERT : MUTED);
@@ -156,7 +155,7 @@ public final class M3uCheckActivity extends Activity {
                 + scan.channels.size() + " kênh · OK " + scan.passed + " · FAILED " + scan.failed;
             if (saving) {
                 counts += "\nĐang lưu balance.json…";
-            } else if (scan.haiLong && !running && !scan.cancelled) {
+            } else if (!running && !scan.cancelled) {
                 counts += "\nĐã lưu balance.json.";
             }
             summary.setText(counts);
@@ -174,7 +173,8 @@ public final class M3uCheckActivity extends Activity {
             .setMessage(channel.url + "\n\n" + statusLabel(position)
                 + (TextUtils.isEmpty(quality) ? "" : "\n" + quality)
                 + (reason == null ? "" : "\n" + reason))
-            .setPositiveButton("Đóng", null)
+            .setNegativeButton("Đóng", null)
+            .setPositiveButton("Sao chép URL", (dialog, which) -> LinkClipboard.copy(this, channel.url))
             .show();
     }
 
@@ -213,6 +213,8 @@ public final class M3uCheckActivity extends Activity {
             String reason = result == null ? null : result.failure;
             row.name.setText(channel.name);
             row.url.setText(channel.url);
+            row.url.setOnClickListener(view -> LinkClipboard.copy(M3uCheckActivity.this, channel.url));
+            row.url.setFocusable(false);
             row.status.setText(statusLabel(position));
             row.status.setTextColor(statusAt(position).color);
             row.quality.setText(quality);
@@ -247,7 +249,7 @@ public final class M3uCheckActivity extends Activity {
 
             status = label("", 12, MUTED);
             status.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            status.setPadding(dp(8), 0, 0, 0);
+            status.setPaddingRelative(dp(8), 0, dp(8), 0);
             line.addView(status, new LayoutParams(-2, -2));
 
             url = label("", 12, MUTED);
