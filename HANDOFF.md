@@ -1,6 +1,6 @@
 # Bàn giao dự án URL m3u8
 
-Cập nhật ngày 03/12/2026.
+Cập nhật ngày 07/12/2026.
 
 ## Project và repo
 
@@ -8,7 +8,9 @@ Cập nhật ngày 03/12/2026.
 | --- | --- |
 | `work/m3u8-android` | Project đang phát triển. Mở thư mục này trong Android Studio để build APK có các thay đổi mới nhất. |
 | `urlm3u8-github` | Checkout để commit và push mã Android. Mã hiện tại đã được đồng bộ vào thư mục này và còn thay đổi cục bộ chờ commit. [Repo mã Android](https://github.com/thanhthovn/urlm3u8) |
-| `work/iospremium-idkey` | Checkout chứa playlist, danh mục kênh và workflow cập nhật định kỳ. Nút **Push lên GitHub** trong APK cập nhật playlist tại repo này. [Repo dữ liệu](https://github.com/thanhthovn/iOSPremium) |
+| `work/iospremium-idkey` | Checkout chứa playlist `TVThanhTho.m3u`. Nút **Push lên GitHub** trong APK cập nhật playlist tại repo này. [Repo dữ liệu](https://github.com/thanhthovn/iOSPremium) |
+
+Từ ngày 07/12/2026, danh mục `idkey.tsv`, script `scripts/update_idkey.py`, `scripts/vtvgo.py` và workflow `.github/workflows/update-idkey.yml` nằm trong repo `urlm3u8`. Chỉ `TVThanhTho.m3u` còn ở `iOSPremium`. APK build trước mốc này vẫn đọc `idkey.tsv` từ `iOSPremium` nên cần build lại.
 
 App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 17, Android SDK Platform 35, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. App hỗ trợ từ Android 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Khi ký bản release, chọn keystore bằng đường dẫn tuyệt đối.
 
@@ -16,7 +18,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 1. Bấm **OverThinking** ở góc trên bên phải. App điền sẵn URL `TVThanhTho.m3u`. Có thể nhập URL playlist khác. Bấm **OK** để bắt đầu kiểm tra hoặc bấm **Nhấn để xem kết quả kiểm tra trước đó** để mở lại báo cáo hoàn tất gần nhất. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
 2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json`, tự đóng màn hình quét và mở báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
-3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/iOSPremium/blob/main/idkey.tsv)
+3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
 4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
 5. Bấm **Thay thế vào file M3U** để lưu và mở toàn bộ bản xem trước trên thiết bị. App chỉ đổi URL tại các mục đã khớp, giữ tên kênh, `tvg-id` và metadata gốc. Với playlist khác nguồn mặc định, app lưu `playlist-da-cap-nhat.m3u`.
 
@@ -38,9 +40,11 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ## Danh mục kênh và lịch GitHub Actions
 
+- `idkey.tsv` nằm ở gốc repo `urlm3u8`. App tải bản trên nhánh `main` qua raw.githubusercontent.com. Tệp ở gốc project không được đóng gói vào APK.
 - Header của `idkey.tsv` là `name`, `tvg-id`, `url360`, `urlfpt`, `urlvtv`, `urllocal`, `urlhash`, phân cách bằng tab. `tvg-id` dùng dạng bỏ dấu `#`. Danh mục giữ thứ tự dòng hiện có. ID trang nguồn nằm trong URL.
-- Workflow **tunning url tv** được đặt lúc **23:00 giờ Việt Nam**, có lượt dự phòng **23:35** nếu chưa có lượt tự động thành công trong khung giờ. Khi chạy tay, chọn TV360, VTVgo hoặc cả hai. Tùy chọn **preview** thử ID 1–4 và giữ nguyên tệp. [Workflow](https://github.com/thanhthovn/iOSPremium/actions/workflows/update-idkey.yml)
+- Workflow **tunning url tv** được đặt lúc **23:00 giờ Việt Nam**, có lượt dự phòng **23:35** nếu chưa có lượt tự động thành công trong khung giờ. Khi chạy tay, chọn TV360, VTVgo hoặc cả hai. Tùy chọn **preview** thử ID 1–4 và giữ nguyên tệp. [Workflow](https://github.com/thanhthovn/urlm3u8/actions/workflows/update-idkey.yml)
 - Lượt đầy đủ rà ID **1–512** để lấy tên và URL trang kênh. TV360 cập nhật `url360`, VTVgo cập nhật `urlvtv`. Script giữ các dòng hiện có và các cột `urlfpt`, `urllocal`, `urlhash`. App tìm và kiểm tra URL phát trong bước **Tunning**.
+- Script đọc `TVThanhTho.m3u` từ `iOSPremium` qua raw URL để lấy gợi ý `tvg-id`, và đọc trước khi quét để báo lỗi sớm nếu không tải được. Chạy thử trên máy: `python scripts/update_idkey.py --source tv360 --first-id 1 --last-id 4 --dry-run`. Thêm `--playlist <đường dẫn hoặc URL>` để dùng playlist khác.
 
 ## Trình duyệt tích hợp
 
@@ -61,7 +65,7 @@ Mã Java nằm ở `work/m3u8-android/src/vn/url24p24/m3u8`. Cấu hình build v
 | `Tv360Reference.java`, `Tv360ChannelIndex.java` | Đọc danh mục, xác định thứ tự nguồn và đối chiếu `tvg-id` hoặc tên. |
 | `PlaylistMaintenance.java`, `OutReport.java`, `ForLongReport.java` | Đọc và ghi dữ liệu cục bộ, tìm dòng cần sửa và tạo bản xem trước. |
 | `GitHubPlaylist.java`, `GitHubTokenFile.java`, `GitHubTokenStore.java` | Tải và cập nhật playlist, đọc `school.txt` và lưu token mã hóa. |
-| `scripts/update_idkey.py`, `.github/workflows/update-idkey.yml` | Quét danh mục và cấu hình lịch chạy trong repo dữ liệu. |
+| `idkey.tsv`, `scripts/update_idkey.py`, `scripts/vtvgo.py`, `.github/workflows/update-idkey.yml` | Danh mục kênh, script quét TV360/VTVgo và lịch chạy GitHub Actions trong repo này. |
 
 ## Kiểm tra và phát hành
 
@@ -78,7 +82,7 @@ Mã Java nằm ở `work/m3u8-android/src/vn/url24p24/m3u8`. Cấu hình build v
 
   ```powershell
   git status --short
-  git add -A -- AndroidManifest.xml HANDOFF.md README.md assets build.gradle gradle gradlew gradlew.bat res settings.gradle src
+  git add -A -- .github .gitignore AndroidManifest.xml HANDOFF.md README.md assets build.gradle gradle gradlew gradlew.bat idkey.tsv res scripts settings.gradle src
   git commit -m "Update URL m3u8 Android app"
   git push origin main
   ```
