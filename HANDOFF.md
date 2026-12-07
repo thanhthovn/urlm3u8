@@ -82,7 +82,7 @@ Mã Java nằm ở `work/m3u8-android/src/vn/url24p24/m3u8`. Cấu hình build v
 
   ```powershell
   git status --short
-  git add -A -- .github .gitignore AndroidManifest.xml HANDOFF.md README.md assets build.gradle gradle gradlew gradlew.bat idkey.tsv res scripts settings.gradle src
+  git add -A -- .gitattributes .github .gitignore AndroidManifest.xml HANDOFF.md README.md assets build.gradle gradle gradlew gradlew.bat idkey.tsv res scripts settings.gradle src
   git commit -m "Update URL m3u8 Android app"
   git push origin main
   ```
