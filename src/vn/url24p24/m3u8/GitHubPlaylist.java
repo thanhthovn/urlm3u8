@@ -26,7 +26,8 @@ final class GitHubPlaylist {
     private static final int FILE_LIMIT = 1024 * 1024;
     private static final int API_RESPONSE_LIMIT = 2 * FILE_LIMIT;
     private static final String BRANCH = "main";
-    // The catalog lives with the app; the playlist and push target stay in iOSPremium.
+    // The channel catalog and daily scanner live with the Android project.
+    // Only TVThanhTho.m3u itself remains in iOSPremium.
     private static final String CHANNEL_REFERENCE_URL = "https://raw.githubusercontent.com/thanhthovn/urlm3u8/"
         + BRANCH + "/" + CHANNEL_REFERENCE_FILE_NAME;
     private static final String OUTPUT_API_URL = "https://api.github.com/repos/thanhthovn/iOSPremium/contents/"

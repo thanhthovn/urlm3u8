@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
@@ -124,6 +125,10 @@ public final class MainActivity extends Activity {
     private static final int MAX_BALONG_CANDIDATES = 3;
     private static final int OPEN_GITHUB_TOKEN_FILE = 201;
     private static final int OVERTHINKING_SCAN = 202;
+    private static final int BABY_SHARK_OFF = 0;
+    private static final int BABY_SHARK_ON_OPEN = -1;
+    private static final String BABY_SHARK_PREFS = "baby_shark";
+    private static final String BABY_SHARK_INTERVAL = "interval_minutes";
     private static final String READ_TV360_CHANNELS =
         "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
         + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
@@ -216,6 +221,7 @@ public final class MainActivity extends Activity {
     private boolean desktopMode = true;
     private Button autoScanButton;
     private Button overThinkingButton;
+    private Button babySharkButton;
     private boolean maintenanceBusy;
     private EditText gitHubTokenField;
     private String gitHubSchoolToken;
@@ -227,6 +233,62 @@ public final class MainActivity extends Activity {
     private AlertDialog browserPopup;
     private boolean pageFailed;
     private boolean openedPage;
+    private boolean activityResumed;
+    private boolean babySharkSessionStarted;
+    private boolean babySharkRun;
+    private int babySharkScanId;
+    private boolean babySharkScanHandled;
+
+    private final Runnable babySharkTick = () -> {
+        if (!activityResumed || isFinishing() || isDestroyed()) {
+            return;
+        }
+        runBabySharkNow(false);
+        scheduleBabySharkTick();
+    };
+
+    private final Runnable babySharkScanObserver = () -> {
+        if (!babySharkRun || babySharkScanHandled) {
+            return;
+        }
+        M3uCheckService.Scan scan = M3uCheckService.latestScan();
+        if (scan == null || scan.id != babySharkScanId || scan.running) {
+            return;
+        }
+        babySharkScanHandled = true;
+        if (scan.error != null || scan.cancelled) {
+            finishBabyShark("BabyShark không hoàn tất OverThinking: "
+                + (TextUtils.isEmpty(scan.error) ? "đã bị dừng." : scan.error), ALERT);
+            return;
+        }
+        maintenanceWorker.execute(() -> {
+            try {
+                PlaylistMaintenance.Balance balance = PlaylistMaintenance.loadBalance(this);
+                if (balance.failures.isEmpty()) {
+                    finishBabyShark("BabyShark: tất cả kênh đều OK, không cần Tunning.", MINT);
+                    return;
+                }
+                List<PlaylistMaintenance.Failure> failures = balance.failures;
+                if (failures.stream().anyMatch(failure -> failure.tvgId == null)) {
+                    failures = PlaylistMaintenance.recoverTvgIds(loadRepairPlaylist(balance.sourceUrl), failures);
+                }
+                Tv360ChannelIndex reference = Tv360Reference.loadIndex();
+                TvScan repairScan = buildBaLongScan(balance.sourceUrl, failures, reference);
+                runOnUiThread(() -> {
+                    if (!babySharkRun || !activityResumed || isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (repairScan.channels.isEmpty()) {
+                        finishBabyShark("BabyShark: không tìm được nguồn để Tunning.", ALERT);
+                    } else {
+                        startBaLongScan(repairScan);
+                    }
+                });
+            } catch (IOException error) {
+                finishBabyShark("BabyShark không đọc được dữ liệu Tunning: " + error.getMessage(), ALERT);
+            }
+        });
+    };
 
     private static final class ScanChannel {
         final String name;
@@ -395,6 +457,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        M3uCheckService.observe(babySharkScanObserver);
         buildScreen();
         address.setText(DEFAULT_BROWSER_URL);
     }
@@ -448,6 +511,8 @@ public final class MainActivity extends Activity {
         topBar.addView(titleSlot, new LinearLayout.LayoutParams(0, -2, 1f));
 
         overThinkingButton = addToolbarAction(topBar, "OverThinking", this::openOverThinking);
+        babySharkButton = addToolbarAction(topBar, "BabyShark", this::openBabySharkSettings);
+        updateBabySharkButton();
         addBrowserAddressRow(controls);
 
         browserSlot = new FrameLayout(this);
@@ -668,6 +733,186 @@ public final class MainActivity extends Activity {
             dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         }
         dialog.show();
+    }
+
+    private void openBabySharkSettings() {
+        if (babySharkRun || maintenanceBusy || M3uCheckService.isChecking()) {
+            Toast.makeText(this, "BabyShark đang xử lý. Hãy đợi lượt hiện tại hoàn tất.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!hasStoredGitHubToken()) {
+            new AlertDialog.Builder(this)
+                .setTitle("BabyShark")
+                .setMessage("Hãy chạy OverThinking → Tunning → thay thế M3U và Push lên GitHub thủ công ít nhất một lần để lưu token trước khi bật tự động.")
+                .setPositiveButton("Đóng", null)
+                .show();
+            return;
+        }
+
+        int current = babySharkInterval();
+        String[] choices = {"Tắt", "Khi mở app", "Mỗi 1 giờ", "Mỗi 2 giờ", "Mỗi 3 giờ",
+            "Mỗi 6 giờ", "Mỗi 9 giờ", "Mỗi 12 giờ"};
+        int checked = current == BABY_SHARK_ON_OPEN ? 1 : 0;
+        if (current > 0) {
+            int[] hours = {1, 2, 3, 6, 9, 12};
+            for (int index = 0; index < hours.length; index++) {
+                if (current == hours[index] * 60) {
+                    checked = index + 2;
+                    break;
+                }
+            }
+        }
+        final int[] selected = {checked};
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("BabyShark")
+            .setMessage("Tự kiểm tra TVThanhTho.m3u → Tunning kênh lỗi → cập nhật GitHub.\nChỉ chạy khi ứng dụng đang mở.")
+            .setSingleChoiceItems(choices, checked, (ignored, which) -> selected[0] = which)
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Lưu", null)
+            .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            int interval = selected[0] == 0 ? BABY_SHARK_OFF
+                : selected[0] == 1 ? BABY_SHARK_ON_OPEN
+                : new int[] {60, 120, 180, 360, 540, 720}[selected[0] - 2];
+            saveBabySharkInterval(interval);
+            dialog.dismiss();
+            if (interval == BABY_SHARK_OFF) {
+                stopBabyShark("Đã tắt BabyShark.", MUTED);
+            } else {
+                showStatus(interval == BABY_SHARK_ON_OPEN
+                    ? "BabyShark sẽ chạy khi mở app." : "BabyShark đã bật: " + babySharkLabel(interval) + ".", MINT);
+                runBabySharkNow(true);
+                scheduleBabySharkTick();
+            }
+        }));
+        dialog.show();
+    }
+
+    private boolean hasStoredGitHubToken() {
+        try {
+            String token = GitHubTokenStore.load(this);
+            return token != null && !token.trim().isEmpty();
+        } catch (IOException unavailable) {
+            return false;
+        }
+    }
+
+    private SharedPreferences babySharkPreferences() {
+        return getSharedPreferences(BABY_SHARK_PREFS, MODE_PRIVATE);
+    }
+
+    private int babySharkInterval() {
+        return babySharkPreferences().getInt(BABY_SHARK_INTERVAL, BABY_SHARK_OFF);
+    }
+
+    private void saveBabySharkInterval(int interval) {
+        babySharkPreferences().edit().putInt(BABY_SHARK_INTERVAL, interval).apply();
+        updateBabySharkButton();
+    }
+
+    private void updateBabySharkButton() {
+        if (babySharkButton == null) {
+            return;
+        }
+        int interval = babySharkInterval();
+        babySharkButton.setText(interval == BABY_SHARK_OFF ? "BabyShark" : "BabyShark ✓");
+        babySharkButton.setContentDescription(interval == BABY_SHARK_OFF
+            ? "Cài lịch BabyShark" : "BabyShark đang bật, " + babySharkLabel(interval));
+    }
+
+    private static String babySharkLabel(int interval) {
+        return interval == BABY_SHARK_ON_OPEN ? "khi mở app" : "mỗi " + (interval / 60) + " giờ";
+    }
+
+    private void scheduleBabySharkTick() {
+        handler.removeCallbacks(babySharkTick);
+        int interval = babySharkInterval();
+        if (activityResumed && interval > 0) {
+            handler.postDelayed(babySharkTick, TimeUnit.MINUTES.toMillis(interval));
+        }
+    }
+
+    private void runBabySharkNow(boolean userRequested) {
+        if (!activityResumed || babySharkRun || maintenanceBusy || autoScan != null
+            || M3uCheckService.isChecking()) {
+            return;
+        }
+        if (!hasStoredGitHubToken()) {
+            if (userRequested) {
+                openBabySharkSettings();
+            }
+            return;
+        }
+        babySharkRun = true;
+        babySharkScanHandled = false;
+        setMaintenanceBusy(true);
+        showStatus("BabyShark đang OverThinking TVThanhTho.m3u…", MUTED);
+        M3uCheckService.Scan scan = M3uCheckService.startOverThinking(this, PlaylistMaintenance.SOURCE_URL);
+        babySharkScanId = scan == null ? 0 : scan.id;
+        if (babySharkScanId == 0) {
+            finishBabyShark("Không bắt đầu được OverThinking.", ALERT);
+        } else if (!scan.running) {
+            babySharkScanObserver.run();
+        }
+    }
+
+    private void finishBabyShark(String message, int color) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(() -> finishBabyShark(message, color));
+            return;
+        }
+        babySharkRun = false;
+        setMaintenanceBusy(false);
+        showStatus(message, color);
+        scheduleBabySharkTick();
+    }
+
+    private void stopBabyShark(String message, int color) {
+        handler.removeCallbacks(babySharkTick);
+        if (M3uCheckService.isChecking()) {
+            M3uCheckService.stopCheck(this);
+        }
+        if (autoScan != null && autoScan.repair != null) {
+            stopAutoScan(null, MUTED);
+        }
+        babySharkRun = false;
+        babySharkScanHandled = false;
+        setMaintenanceBusy(false);
+        updateBabySharkButton();
+        showStatus(message, color);
+    }
+
+    private void completeBabyShark(ForLongReport report) {
+        String message;
+        int color;
+        try {
+            ForLongReport.save(this, report);
+            PlaylistMaintenance.savePreview(this, report.playlist, !report.sourceRevision.isEmpty());
+            if (report.changes.isEmpty()) {
+                message = "BabyShark hoàn tất: sửa được 0/" + report.failed + " kênh, chưa có gì để push.";
+                color = report.failed == 0 ? MINT : ALERT;
+            } else {
+                String token = GitHubTokenStore.load(this);
+                if (TextUtils.isEmpty(token)) {
+                    throw new IOException("Chưa có token GitHub đã lưu. Hãy Push thủ công một lần.");
+                }
+                GitHubPlaylist.publish(token, report);
+                message = "BabyShark hoàn tất: đã sửa " + report.changes.size() + "/" + report.failed
+                    + " kênh và cập nhật GitHub.";
+                color = MINT;
+            }
+        } catch (IOException error) {
+            message = "BabyShark lỗi: " + (TextUtils.isEmpty(error.getMessage()) ? "không cập nhật được GitHub." : error.getMessage());
+            color = ALERT;
+        }
+        String result = message;
+        int resultColor = color;
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                finishBabyShark(result, resultColor);
+                showUpdatedM3u(report, result, resultColor);
+            }
+        });
     }
 
     private void openOverThinkingScanner() {
@@ -990,6 +1235,10 @@ public final class MainActivity extends Activity {
                 String revision = PlaylistMaintenance.SOURCE_URL.equals(repair.sourceUrl)
                     ? GitHubPlaylist.sourceRevision(source.text) : "";
                 ForLongReport report = ForLongReport.from(repair.failures.size(), draft, revision);
+                if (babySharkRun) {
+                    completeBabyShark(report);
+                    return;
+                }
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed()) {
                         setMaintenanceBusy(false);
@@ -2389,11 +2638,32 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        stopAutoScan("Đã dừng dò kênh.", MUTED);
+        activityResumed = false;
+        handler.removeCallbacks(babySharkTick);
+        if (babySharkRun) {
+            stopBabyShark("BabyShark tạm dừng khi ứng dụng rời màn hình.", MUTED);
+        } else {
+            stopAutoScan("Đã dừng dò kênh.", MUTED);
+        }
         super.onPause();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        activityResumed = true;
+        if (!babySharkSessionStarted) {
+            babySharkSessionStarted = true;
+            int interval = babySharkInterval();
+            if (interval != BABY_SHARK_OFF) {
+                runBabySharkNow(false);
+            }
+        }
+        scheduleBabySharkTick();
+    }
+
     @Override protected void onDestroy() {
+        M3uCheckService.removeObserver(babySharkScanObserver);
+        handler.removeCallbacks(babySharkTick);
         closeBrowser();
         nimoWorker.shutdownNow();
         qualityWorker.shutdownNow();

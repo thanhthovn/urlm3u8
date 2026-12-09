@@ -23,6 +23,15 @@ Một số link livestream có thời hạn hoặc cần phiên đăng nhập c�
 3. Bấm **Thay thế vào file M3U** để xem bản playlist hoàn chỉnh. App giữ nguyên tên kênh gốc.
 4. Với playlist `TVThanhTho.m3u`, bấm **Push lên GitHub**, nhập token hoặc chọn `school.txt`, rồi xác nhận cập nhật. App nhớ token và mở lại bản M3U kèm kết quả sau khi push. Với playlist khác, app lưu bản cập nhật trên thiết bị.
 
+### BabyShark tự động
+
+Bấm **BabyShark** để chọn **Khi mở app** hoặc chu kỳ 1, 2, 3, 6, 9 hay 12 giờ. App chỉ cho bật sau khi đã push thủ công một lần để lưu token. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Lịch hoạt động khi app đang mở trên màn hình; nếu app bị đưa xuống nền, lượt sẽ dừng và tiếp tục khi mở lại.
+
+### Nguồn GitHub
+
+- `TVThanhTho.m3u` được đọc và push tại repo [iOSPremium](https://github.com/thanhthovn/iOSPremium).
+- `idkey.tsv`, script quét và workflow chạy hằng ngày nằm tại repo [urlm3u8](https://github.com/thanhthovn/urlm3u8). App đọc danh mục từ [idkey.tsv](https://raw.githubusercontent.com/thanhthovn/urlm3u8/main/idkey.tsv), nên cập nhật danh mục không làm thay đổi playlist ở iOSPremium.
+
 Bước **Tunning** dùng danh mục kênh [`idkey.tsv`](idkey.tsv) trong repo này. Workflow [**tunning url tv**](.github/workflows/update-idkey.yml) chạy [`scripts/update_idkey.py`](scripts/update_idkey.py) mỗi đêm để cập nhật danh mục từ TV360 và VTVgo. Playlist `TVThanhTho.m3u` vẫn nằm ở [iOSPremium](https://github.com/thanhthovn/iOSPremium).
 
 Quy trình đầy đủ và cấu hình nguồn kênh có trong [tài liệu bàn giao](HANDOFF.md).

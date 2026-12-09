@@ -1,14 +1,14 @@
 # Bàn giao dự án URL m3u8
 
-Cập nhật ngày 07/12/2026.
+Cập nhật ngày 09/12/2026.
 
 ## Project và repo
 
 | Thư mục trong workspace | Dùng để làm gì |
 | --- | --- |
 | `work/m3u8-android` | Project đang phát triển. Mở thư mục này trong Android Studio để build APK có các thay đổi mới nhất. |
-| `urlm3u8-github` | Checkout để commit và push mã Android. Mã hiện tại đã được đồng bộ vào thư mục này và còn thay đổi cục bộ chờ commit. [Repo mã Android](https://github.com/thanhthovn/urlm3u8) |
-| `work/iospremium-idkey` | Checkout chứa playlist `TVThanhTho.m3u`. Nút **Push lên GitHub** trong APK cập nhật playlist tại repo này. [Repo dữ liệu](https://github.com/thanhthovn/iOSPremium) |
+| `urlm3u8-github` | Checkout chính để commit/push mã Android, `idkey.tsv`, script và workflow cập nhật danh mục. [Repo `urlm3u8`](https://github.com/thanhthovn/urlm3u8) |
+| `work/iospremium-idkey` | Checkout cũ để tham khảo dữ liệu. Hiện chỉ `TVThanhTho.m3u` còn được sử dụng ở repo `iOSPremium`; danh mục và workflow đã chuyển sang `urlm3u8`. [Repo playlist](https://github.com/thanhthovn/iOSPremium) |
 
 Từ ngày 07/12/2026, danh mục `idkey.tsv`, script `scripts/update_idkey.py`, `scripts/vtvgo.py` và workflow `.github/workflows/update-idkey.yml` nằm trong repo `urlm3u8`. Chỉ `TVThanhTho.m3u` còn ở `iOSPremium`. APK build trước mốc này vẫn đọc `idkey.tsv` từ `iOSPremium` nên cần build lại.
 
@@ -18,13 +18,20 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 1. Bấm **OverThinking** ở góc trên bên phải. App điền sẵn URL `TVThanhTho.m3u`. Có thể nhập URL playlist khác. Bấm **OK** để bắt đầu kiểm tra hoặc bấm **Nhấn để xem kết quả kiểm tra trước đó** để mở lại báo cáo hoàn tất gần nhất. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
 2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json`, tự đóng màn hình quét và mở báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
-3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
+3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv` từ repo `urlm3u8`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
 4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
 5. Bấm **Thay thế vào file M3U** để lưu và mở toàn bộ bản xem trước trên thiết bị. App chỉ đổi URL tại các mục đã khớp, giữ tên kênh, `tvg-id` và metadata gốc. Với playlist khác nguồn mặc định, app lưu `playlist-da-cap-nhat.m3u`.
 
+### BabyShark — lịch tự động
+
+- Nút **BabyShark** nằm cạnh **OverThinking**. Trước khi bật, phải hoàn tất ít nhất một lần **Push lên GitHub** thủ công để app lưu token mã hóa trên thiết bị.
+- Có các lựa chọn **Tắt**, **Khi mở app**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Lịch được lưu trong app; các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình.
+- Mỗi lượt tự động dùng `TVThanhTho.m3u`: OverThinking kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Kết quả được báo ở thanh trạng thái và bản báo cáo/bản xem trước vẫn có thể mở lại.
+- Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ dừng an toàn; khi mở lại app, lịch sẽ tiếp tục theo lựa chọn đã lưu. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
+
 ## Push playlist và lưu token
 
-- Bản xem trước của `TVThanhTho.m3u` có nút **Push lên GitHub**. Dùng token có quyền **Contents: Read and write** cho `thanhthovn/iOSPremium`. Có thể nhập tay hoặc chọn `school.txt` chứa một dòng token.
+- Bản xem trước của `TVThanhTho.m3u` có nút **Push lên GitHub**. Nút này chỉ cập nhật `TVThanhTho.m3u` trên nhánh `main` của `thanhthovn/iOSPremium`; mã Android, `idkey.tsv`, script và workflow không bị ghi vào repo playlist. Dùng token có quyền **Contents: Read and write** cho `thanhthovn/iOSPremium`. Có thể nhập tay hoặc chọn `school.txt` chứa một dòng token.
 - Khi xác nhận, app lưu token dạng mã hóa AES-GCM bằng khóa trong Android Keystore để tự điền lần sau. Nếu lần xác nhận gần nhất dùng `school.txt`, app ưu tiên đọc lại tệp và dùng token đã lưu khi tệp không đọc được. Token được che trong ô nhập.
 - Hộp tiến trình hiện lúc lưu token và cập nhật GitHub. Xong, app tự mở lại toàn bộ bản M3U và hiện kết quả ở phía trên. Bản M3U vẫn xem được khi push lỗi. Nếu bản nguồn trên GitHub đã thay đổi kể từ lúc tạo bản xem trước, app báo xung đột phiên bản. Chạy lại **OverThinking** để lấy bản hiện tại.
 - Đích cập nhật là `TVThanhTho.m3u` trên nhánh `main`. Giữ `school.txt`, token, keystore và `local.properties` trên thiết bị hoặc máy phát triển.

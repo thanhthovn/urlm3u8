@@ -86,9 +86,9 @@ public final class M3uCheckService extends Service {
         listeners.remove(listener);
     }
 
-    static void startOverThinking(Context context, String url) {
+    static Scan startOverThinking(Context context, String url) {
         if (isChecking()) {
-            return;
+            return latest;
         }
         latest = new Scan(++nextScanId, url);
         Intent intent = new Intent(context, M3uCheckService.class)
@@ -104,6 +104,7 @@ public final class M3uCheckService extends Service {
             latest.error = "Không thể bắt đầu kiểm tra M3U trong nền.";
             notifyObservers();
         }
+        return latest;
     }
 
     static void stopCheck(Context context) {
