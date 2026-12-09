@@ -763,12 +763,33 @@ public final class MainActivity extends Activity {
             }
         }
         final int[] selected = {checked};
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(8), dp(20), 0);
+        TextView description = label("Tự kiểm tra TVThanhTho.m3u → Tunning kênh lỗi → cập nhật GitHub.\n"
+            + "Chỉ chạy khi ứng dụng đang mở.", 14, TEXT);
+        description.setPadding(0, 0, 0, dp(8));
+        content.addView(description, new LinearLayout.LayoutParams(-1, -2));
+        ListView choicesList = new ListView(this);
+        choicesList.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+        choicesList.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_single_choice, choices) {
+            @Override public View getView(int position, View recycled, ViewGroup parent) {
+                TextView row = (TextView) super.getView(position, recycled, parent);
+                row.setTextColor(TEXT);
+                row.setTextSize(15);
+                row.setMinHeight(dp(42));
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                return row;
+            }
+        });
+        choicesList.setItemChecked(checked, true);
+        choicesList.setOnItemClickListener((parent, view, position, id) -> selected[0] = position);
+        content.addView(choicesList, new LinearLayout.LayoutParams(-1, dp(8 * 42)));
         AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("BabyShark")
-            .setMessage("Tự kiểm tra TVThanhTho.m3u → Tunning kênh lỗi → cập nhật GitHub.\nChỉ chạy khi ứng dụng đang mở.")
-            .setSingleChoiceItems(choices, checked, (ignored, which) -> selected[0] = which)
+            .setView(content)
             .setNegativeButton("Hủy", null)
-            .setPositiveButton("Lưu", null)
+            .setPositiveButton("START", null)
             .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             int interval = selected[0] == 0 ? BABY_SHARK_OFF
