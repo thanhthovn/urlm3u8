@@ -25,7 +25,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 ### BabyShark — lịch tự động
 
 - Nút **BabyShark** nằm cạnh **OverThinking**. Trước khi bật, phải hoàn tất ít nhất một lần **Push lên GitHub** thủ công để app lưu token mã hóa trên thiết bị.
-- Có các lựa chọn **Tắt**, **Khi mở app**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Lịch được lưu trong app; các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình.
+- Hộp BabyShark có các lựa chọn **Tắt**, **Khi mở app**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn chu kỳ rồi bấm **START** để lưu lịch và chạy ngay lượt đầu; các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình.
 - Mỗi lượt tự động dùng `TVThanhTho.m3u`: OverThinking kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Kết quả được báo ở thanh trạng thái và bản báo cáo/bản xem trước vẫn có thể mở lại.
 - Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ dừng an toàn; khi mở lại app, lịch sẽ tiếp tục theo lựa chọn đã lưu. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
 

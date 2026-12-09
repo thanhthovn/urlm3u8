@@ -25,7 +25,7 @@ Một số link livestream có thời hạn hoặc cần phiên đăng nhập c�
 
 ### BabyShark tự động
 
-Bấm **BabyShark** để chọn **Khi mở app** hoặc chu kỳ 1, 2, 3, 6, 9 hay 12 giờ. App chỉ cho bật sau khi đã push thủ công một lần để lưu token. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Lịch hoạt động khi app đang mở trên màn hình; nếu app bị đưa xuống nền, lượt sẽ dừng và tiếp tục khi mở lại.
+Bấm **BabyShark**, chọn **Khi mở app** hoặc chu kỳ 1, 2, 3, 6, 9 hay 12 giờ, rồi bấm **START** để lưu lịch và chạy ngay lượt đầu. App chỉ cho bật sau khi đã push thủ công một lần để lưu token. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Lịch hoạt động khi app đang mở trên màn hình; nếu app bị đưa xuống nền, lượt sẽ dừng và tiếp tục khi mở lại.
 
 ### Nguồn GitHub
 
