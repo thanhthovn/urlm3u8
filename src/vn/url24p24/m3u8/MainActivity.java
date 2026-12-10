@@ -111,6 +111,11 @@ public final class MainActivity extends Activity {
     private static final String DEFAULT_BROWSER_URL = "https://tv360.vn/";
     private static final String WEB_PREFS = "web_settings";
     private static final String WEB_AUDIO_ENABLED = "web_audio_enabled";
+    private static final String WEB_USER_AGENT_MODE = "web_user_agent_mode";
+    private static final int UA_SAFARI_MAC = 0;
+    private static final int UA_CHROME_PC = 1;
+    private static final int UA_FIREFOX_PC = 2;
+    private static final int DEFAULT_WEB_USER_AGENT_MODE = UA_CHROME_PC;
     private static final Pattern CHROME_MAJOR_VERSION = Pattern.compile("Chrome/(\\d+)\\.");
     private static final Pattern QUALITY_HEIGHT = Pattern.compile("(\\d{3,4})p");
     private static final String COMPACT_PLAYER_CSS =
@@ -862,6 +867,8 @@ public final class MainActivity extends Activity {
         }
         Button browserMode = action(desktopMode ? "Giao diện WEB: PC" : "Giao diện WEB: Mobile", false);
         updateBrowserModeSettingButton(browserMode);
+        Button userAgent = action("Trình duyệt: " + webUserAgentLabel(), false);
+        userAgent.setContentDescription("User-Agent: " + webUserAgentLabel());
         Button audio = action(webAudioEnabled() ? "Âm thanh Web: Bật" : "Âm thanh Web: Tắt", false);
         audio.setContentDescription(webAudioEnabled()
             ? "Âm thanh Web đang bật, chạm để tắt"
@@ -872,6 +879,7 @@ public final class MainActivity extends Activity {
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
+        content.addView(userAgent, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(audio, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(manual, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(token, new LinearLayout.LayoutParams(-1, dp(46)));
@@ -889,6 +897,7 @@ public final class MainActivity extends Activity {
                 openPage(capturePage);
             }
         });
+        userAgent.setOnClickListener(view -> openWebUserAgentSettings(userAgent));
         audio.setOnClickListener(view -> {
             boolean enabled = !webAudioEnabled();
             saveWebAudioEnabled(enabled);
@@ -2651,14 +2660,68 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         if (desktopMode) {
-            Matcher chrome = CHROME_MAJOR_VERSION.matcher(settings.getUserAgentString());
-            if (chrome.find()) {
-                String version = chrome.group(1) + ".0.0.0";
-                settings.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
-                    + version + " Safari/537.36 Edg/" + version);
-            }
+            settings.setUserAgentString(webUserAgentString(settings.getUserAgentString()));
         }
+    }
+
+    private int webUserAgentMode() {
+        int mode = getSharedPreferences(WEB_PREFS, MODE_PRIVATE)
+            .getInt(WEB_USER_AGENT_MODE, DEFAULT_WEB_USER_AGENT_MODE);
+        return mode < UA_SAFARI_MAC || mode > UA_FIREFOX_PC
+            ? DEFAULT_WEB_USER_AGENT_MODE : mode;
+    }
+
+    private String webUserAgentLabel() {
+        switch (webUserAgentMode()) {
+            case UA_SAFARI_MAC:
+                return "Safari macOS";
+            case UA_FIREFOX_PC:
+                return "Firefox PC";
+            default:
+                return "Chrome PC";
+        }
+    }
+
+    private String webUserAgentString(String fallback) {
+        switch (webUserAgentMode()) {
+            case UA_SAFARI_MAC:
+                return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    + "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                    + "Version/17.5 Safari/605.1.15";
+            case UA_FIREFOX_PC:
+                return "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) "
+                    + "Gecko/20100101 Firefox/131.0";
+            default:
+                Matcher chrome = CHROME_MAJOR_VERSION.matcher(fallback == null ? "" : fallback);
+                String version = chrome.find() ? chrome.group(1) + ".0.0.0" : "131.0.0.0";
+                return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
+                    + version + " Safari/537.36";
+        }
+    }
+
+    private void saveWebUserAgentMode(int mode) {
+        getSharedPreferences(WEB_PREFS, MODE_PRIVATE)
+            .edit().putInt(WEB_USER_AGENT_MODE, mode).apply();
+    }
+
+    private void openWebUserAgentSettings(Button display) {
+        String[] choices = {"Safari macOS", "Chrome PC", "Firefox PC"};
+        int[] selected = {webUserAgentMode()};
+        new AlertDialog.Builder(this)
+            .setTitle("User-Agent trình duyệt")
+            .setSingleChoiceItems(choices, selected[0], (dialog, which) -> {
+                selected[0] = which;
+                saveWebUserAgentMode(which);
+                display.setText("Trình duyệt: " + webUserAgentLabel());
+                display.setContentDescription("User-Agent: " + webUserAgentLabel());
+                if (capturePage != null) {
+                    openPage(capturePage);
+                }
+                dialog.dismiss();
+            })
+            .setNegativeButton("Đóng", null)
+            .show();
     }
 
     private boolean webAudioEnabled() {

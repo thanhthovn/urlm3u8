@@ -19,7 +19,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 - Màn hình chính không còn bảng **URL m3u8 Scan** riêng. Khu vực URL m3u8 Scan nằm trực tiếp giữa ô URL và WebView.
 - Khi chưa chạy lần nào, hai khung trạng thái được ẩn; chỉ còn nút ngang **ACTION**. Nút có cùng chiều rộng với nút xem kết quả, nền vàng, viền xanh lá, chữ đỏ, cao 66dp và cỡ chữ lớn hơn.
 - Khi chu trình chạy, nút tròn ẩn đi và nút **STOP** nhỏ màu đỏ nằm cạnh dòng `Đang chạy chu trình URL m3u8 Scan…`.
-- Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm **Chu trình Scan: Mỗi 1 phút/...**, **Giao diện WEB: PC/Mobile**, **Dò kênh thủ công** và **Nhập token GitHub**.
+- Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm **Chu trình Scan: Mỗi 1 phút/...**, **Giao diện WEB: PC/Mobile**, lựa chọn **Trình duyệt: Safari macOS/Chrome PC/Firefox PC**, **Dò kênh thủ công** và **Nhập token GitHub**.
 - Link M3U8 lấy thủ công ở đáy được ẩn trong chu trình và không tự hiện lại sau khi chu trình kết thúc. Người dùng mở báo cáo bằng nút **Xem kết quả vừa chạy xong**.
 - Thanh trạng thái phụ dưới WebView đã bỏ; tiến trình chỉ hiển thị trong khung trạng thái URL m3u8 Scan có viền.
 
@@ -33,7 +33,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ### URL m3u8 Scan — lịch tự động
 
-- Không còn bảng riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút ngang **ACTION** và nút xem kết quả. Khi lịch bật hoặc chu trình đang chạy, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, chọn giao diện Web máy tính/Mobile, chạy **Dò kênh** thủ công và nhập/lưu token.
+- Không còn bảng riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút ngang **ACTION** và nút xem kết quả. Khi lịch bật hoặc chu trình đang chạy, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, chọn giao diện Web máy tính/Mobile, chọn User-Agent **Safari macOS**, **Chrome PC** hoặc **Firefox PC**, chạy **Dò kênh** thủ công và nhập/lưu token. User-Agent được lưu trên thiết bị và áp dụng khi mở lại trang Web.
 - Nút thời gian có các lựa chọn **Mỗi 1 phút**, **Mỗi 5 phút**, **Mỗi 15 phút**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn xong bấm **ACTION** để bật lịch và chạy ngay lượt đầu. Có thể dừng lịch bằng STOP; màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
 - Nếu chưa có token, lần đầu bấm **ACTION** hoặc **Nhập token GitHub** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. **Dò kênh thủ công** không hỏi token và không tự push; sau khi dò xong, người dùng xem kết quả rồi tự bấm Push nếu muốn. Hộp nhập token có nút **Nhập school.txt** để chọn tệp token từ thiết bị, điền vào ô rồi bấm lưu. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình tự động; các lần sau không hỏi lại.
 - Menu **Cài đặt** có mục **Âm thanh Web: Bật/Tắt**. Lựa chọn được lưu trên thiết bị và áp dụng cho các thẻ audio/video trong WebView hiện tại cũng như các trang mở sau đó.
