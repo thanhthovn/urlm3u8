@@ -1,6 +1,6 @@
 # Bàn giao dự án URL m3u8
 
-Cập nhật ngày 09/12/2026.
+Cập nhật ngày 10/12/2026.
 
 ## Project và repo
 
@@ -14,9 +14,9 @@ Từ ngày 07/12/2026, danh mục `idkey.tsv`, script `scripts/update_idkey.py`,
 
 App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 17, Android SDK Platform 35, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. App hỗ trợ từ Android 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Khi ký bản release, chọn keystore bằng đường dẫn tuyệt đối.
 
-## Kiểm tra và sửa playlist bằng OverThinking
+## Kiểm tra và sửa playlist bằng BabyShark
 
-1. Bấm **OverThinking** ở góc trên bên phải. App điền sẵn URL `TVThanhTho.m3u`. Có thể nhập URL playlist khác. Bấm **OK** để bắt đầu kiểm tra hoặc bấm **Nhấn để xem kết quả kiểm tra trước đó** để mở lại báo cáo hoàn tất gần nhất. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
+1. Màn hình chính luôn có nút tròn **BEGJN** ở giữa để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, nhập token và chạy **OverThinking** thủ công. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
 2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json`, tự đóng màn hình quét và mở báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
 3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv` từ repo `urlm3u8`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
 4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
@@ -24,10 +24,14 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ### BabyShark — lịch tự động
 
-- Nút **BabyShark** nằm cạnh **OverThinking**. Trước khi bật, phải hoàn tất ít nhất một lần **Push lên GitHub** thủ công để app lưu token mã hóa trên thiết bị.
-- Hộp BabyShark có các lựa chọn **Tắt**, **Khi mở app**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn chu kỳ rồi bấm **START** để lưu lịch và chạy ngay lượt đầu; các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình.
-- Mỗi lượt tự động dùng `TVThanhTho.m3u`: OverThinking kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Kết quả được báo ở thanh trạng thái và bản báo cáo/bản xem trước vẫn có thể mở lại.
+- Không còn bảng BabyShark riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút tròn **BEGJN** và nút xem kết quả. Khi lịch bật, nút tròn ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, chọn giao diện Web máy tính/Mobile, chạy **OverThinking** thủ công và nhập/lưu token.
+- Nút thời gian có các lựa chọn **Tắt**, **Khi mở app**, **Mỗi 1 phút**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn xong bấm **BEGJN** để bật lịch và chạy ngay lượt đầu. Màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
+- Nếu chưa có token, lần đầu bấm **BEGJN**, **OverThinking** hoặc **Token** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình; các lần sau không hỏi lại.
+- Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình.
+- Khi lịch đã bật, nút tròn đổi thành **STOP**. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính.
+- Mỗi lượt tự động dùng `TVThanhTho.m3u`: OverThinking kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Kết quả được báo ở thanh trạng thái; app không tự bật hộp M3U sau khi chạy xong mà hiện nút **Xem kết quả vừa chạy xong** trên bảng để mở khi cần.
 - Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ dừng an toàn; khi mở lại app, lịch sẽ tiếp tục theo lựa chọn đã lưu. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
+- Bản M3U sau khi cập nhật hiển thị trong khung có viền; toàn bộ block của kênh đã thay link (tên kênh và URL mới) được tô xanh lá. Báo cáo thành công không hiện nút Push thủ công; nút này chỉ xuất hiện khi chưa push hoặc push lỗi.
 
 ## Push playlist và lưu token
 

@@ -16,16 +16,17 @@ Danh sách hiện tối đa 5 dòng cùng lúc. Vuốt trong danh sách để xe
 
 Một số link livestream có thời hạn hoặc cần phiên đăng nhập của trang nguồn.
 
-### Sửa playlist với OverThinking
+### Sửa playlist với BabyShark
 
-1. Bấm **OverThinking** ở góc trên bên phải. Giữ URL `TVThanhTho.m3u` mặc định hoặc nhập URL playlist khác, rồi bấm **OK** để kiểm tra. Dòng **Nhấn để xem kết quả kiểm tra trước đó** mở báo cáo đã lưu.
-2. Bấm **Tunning** để tìm link thay thế cho các kênh lỗi.
-3. Bấm **Thay thế vào file M3U** để xem bản playlist hoàn chỉnh. App giữ nguyên tên kênh gốc.
-4. Với playlist `TVThanhTho.m3u`, bấm **Push lên GitHub**, nhập token hoặc chọn `school.txt`, rồi xác nhận cập nhật. App nhớ token và mở lại bản M3U kèm kết quả sau khi push. Với playlist khác, app lưu bản cập nhật trên thiết bị.
+1. Màn hình chính có nút tròn **BEGJN** ở giữa để kiểm tra `TVThanhTho.m3u`; góc phải trên là nút **Cài đặt** để chọn thời gian, nhập token hoặc chạy **OverThinking** thủ công.
+2. App tự đọc balance, Tunning các kênh lỗi và cập nhật bản M3U.
+3. Với playlist `TVThanhTho.m3u`, app dùng token đã lưu để Push lên GitHub và báo kết quả. Khi cần, có thể mở lại bản M3U hoàn chỉnh từ báo cáo.
 
 ### BabyShark tự động
 
-Bấm **BabyShark**, chọn **Khi mở app** hoặc chu kỳ 1, 2, 3, 6, 9 hay 12 giờ, rồi bấm **START** để lưu lịch và chạy ngay lượt đầu. App chỉ cho bật sau khi đã push thủ công một lần để lưu token. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Lịch hoạt động khi app đang mở trên màn hình; nếu app bị đưa xuống nền, lượt sẽ dừng và tiếp tục khi mở lại.
+Nút **BEGJN** tròn lớn chạy ngay. Khi lịch bật, nút tròn ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái để dừng. Nút **Cài đặt** mở lựa chọn thời gian (mặc định 3 giờ, có thêm 1 phút để thử), chuyển giao diện Web máy tính/Mobile, chạy OverThinking thủ công và nhập token. Trạng thái có viền và đồng hồ đếm ngược hiển thị trực tiếp trên màn hình chính. Kết thúc lượt, app giữ báo cáo ở màn hình chính và hiện nút **Xem kết quả vừa chạy xong**; bản M3U chỉ mở khi bấm nút này. Nếu chưa có token, app sẽ yêu cầu nhập token ở lần BEGJN/OverThinking đầu tiên và lưu token mã hóa trên thiết bị. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Lịch hoạt động khi app đang mở trên màn hình; nếu app bị đưa xuống nền, lượt sẽ dừng và tiếp tục khi mở lại.
+
+Trong bản M3U xem trước, block của kênh đã thay link được tô xanh lá để dễ nhận biết.
 
 ### Nguồn GitHub
 
