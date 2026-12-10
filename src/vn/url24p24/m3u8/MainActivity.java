@@ -365,6 +365,7 @@ public final class MainActivity extends Activity {
         final Map<String, PlaylistMaintenance.Replacement> replacements = new HashMap<>();
         final Set<String> tested = new HashSet<>();
         final Set<String> rateLimitedHosts = new HashSet<>();
+        final Set<ScanChannel> reportedSources = new HashSet<>();
         ScanChannel activeTarget;
         String expectedPage;
         Future<?> candidateCheck;
@@ -1487,6 +1488,7 @@ public final class MainActivity extends Activity {
                     PlaylistMaintenance.Replacement replacement = tv360
                         ? new PlaylistMaintenance.Replacement(playerName, url)
                         : PlaylistMaintenance.Replacement.fromSource(target.url, url);
+                    repair.reportedSources.add(target);
                     acceptBaLongCandidate(scan, entry, replacement);
                     showBaLongSourceResult(scan, target, "OK", MINT);
                 } else if (repair.tested.size() >= MAX_BALONG_CANDIDATES) {
@@ -1515,6 +1517,7 @@ public final class MainActivity extends Activity {
             String error = result.failure;
             if (error == null) {
                 ChannelResult entry = new ChannelResult(target.pageKey, target.name, target.url);
+                scan.repair.reportedSources.add(target);
                 acceptBaLongCandidate(scan, entry, PlaylistMaintenance.Replacement.fromSource(target.url, target.url));
                 showBaLongSourceResult(scan, target, "OK", MINT);
             } else if ("HTTP 429".equals(error)) {
@@ -2133,6 +2136,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showBaLongSourceResult(TvScan scan, ScanChannel target, String result, int color) {
+        scan.repair.reportedSources.add(target);
         int sourceNumber = scan.channels.indexOf(target) + 1;
         showStatus("Đang dò nguồn " + sourceNumber + "/" + scan.channels.size()
             + " · " + target.name + " · " + result, color);
@@ -2234,6 +2238,9 @@ public final class MainActivity extends Activity {
             scan.fallback = null;
         }
         if (scan.repair != null) {
+            if (!scan.repair.reportedSources.contains(target)) {
+                showBaLongSourceResult(scan, target, "NO", ALERT);
+            }
             cancelCandidateCheck(scan.repair);
             scan.repair.activeTarget = null;
             do {
