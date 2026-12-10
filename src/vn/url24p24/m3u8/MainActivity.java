@@ -563,6 +563,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // A new Activity instance always starts with the scan schedule off.
+        // This prevents an old persisted countdown from resuming after the
+        // app was closed or its process was recreated.
+        forceDisableBabySharkSchedule();
         M3uCheckService.observe(babySharkScanObserver);
         buildScreen();
         address.setText(DEFAULT_BROWSER_URL);
@@ -1145,6 +1149,10 @@ public final class MainActivity extends Activity {
     private void saveBabySharkEnabled(boolean enabled) {
         babySharkPreferences().edit().putBoolean(BABY_SHARK_ENABLED, enabled).apply();
         updateBabySharkButton();
+    }
+
+    private void forceDisableBabySharkSchedule() {
+        babySharkPreferences().edit().putBoolean(BABY_SHARK_ENABLED, false).commit();
     }
 
     private void updateBabySharkButton() {
@@ -3389,9 +3397,8 @@ public final class MainActivity extends Activity {
         boolean resetBabySharkOnResume = babySharkRun || babySharkEnabled();
         handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
-        if (babySharkEnabled()) {
-            saveBabySharkEnabled(false);
-        }
+        forceDisableBabySharkSchedule();
+        updateBabySharkButton();
         if (babySharkRun) {
             stopBabyShark("URL m3u8 Scan tạm dừng khi ứng dụng rời màn hình.", MUTED);
         } else {
