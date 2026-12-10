@@ -18,25 +18,40 @@ import java.util.List;
 
 final class ForLongReport {
     private static final String FILE_NAME = "forlong-report.json";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     final int failed;
     final List<PlaylistMaintenance.Change> changes;
     final List<String> skipped;
+    final List<Integer> skippedOrders;
     final String playlist;
     final String sourceRevision;
 
     private ForLongReport(int failed, List<PlaylistMaintenance.Change> changes, List<String> skipped,
-        String playlist, String sourceRevision) {
+        List<Integer> skippedOrders, String playlist, String sourceRevision) {
         this.failed = failed;
         this.changes = Collections.unmodifiableList(new ArrayList<>(changes));
         this.skipped = Collections.unmodifiableList(new ArrayList<>(skipped));
+        ArrayList<Integer> orderCopy = new ArrayList<>(skippedOrders);
+        while (orderCopy.size() < skipped.size()) {
+            orderCopy.add(-1);
+        }
+        this.skippedOrders = Collections.unmodifiableList(orderCopy);
         this.playlist = playlist;
         this.sourceRevision = sourceRevision;
     }
 
     static ForLongReport from(int failed, PlaylistMaintenance.Rewrite draft, String sourceRevision) {
-        return new ForLongReport(failed, draft.changes, draft.skipped, draft.text, sourceRevision);
+        return from(failed, draft, sourceRevision, null);
+    }
+
+    static ForLongReport from(int failed, PlaylistMaintenance.Rewrite draft, String sourceRevision,
+        Tv360ChannelIndex reference) {
+        List<Integer> orders = new ArrayList<>();
+        for (String name : draft.skipped) {
+            orders.add(reference == null ? -1 : reference.orderForName(name));
+        }
+        return new ForLongReport(failed, draft.changes, draft.skipped, orders, draft.text, sourceRevision);
     }
 
     static synchronized void save(Context context, ForLongReport report) throws IOException {
@@ -48,6 +63,7 @@ final class ForLongReport {
             }
             JSONObject state = new JSONObject().put("version", VERSION).put("failed", report.failed)
                 .put("changes", changes).put("skipped", new JSONArray(report.skipped))
+                .put("skippedOrders", new JSONArray(report.skippedOrders))
                 .put("playlist", report.playlist).put("sourceRevision", report.sourceRevision);
             content = state.toString().getBytes(StandardCharsets.UTF_8);
         } catch (JSONException error) {
@@ -78,7 +94,8 @@ final class ForLongReport {
             int failed = state.getInt("failed");
             JSONArray changes = state.getJSONArray("changes");
             JSONArray skipped = state.getJSONArray("skipped");
-            if (state.getInt("version") != VERSION || failed != (long) changes.length() + skipped.length()) {
+            int version = state.getInt("version");
+            if ((version != 1 && version != VERSION) || failed != (long) changes.length() + skipped.length()) {
                 throw new JSONException("Invalid report version or totals");
             }
 
@@ -91,8 +108,14 @@ final class ForLongReport {
             for (int index = 0; index < skipped.length(); index++) {
                 skippedChannels.add(skipped.getString(index));
             }
-            return new ForLongReport(failed, fixedChannels, skippedChannels, state.getString("playlist"),
-                state.optString("sourceRevision"));
+            List<Integer> skippedOrders = new ArrayList<>();
+            JSONArray orderArray = state.optJSONArray("skippedOrders");
+            for (int index = 0; index < skipped.length(); index++) {
+                skippedOrders.add(orderArray != null && index < orderArray.length()
+                    ? orderArray.optInt(index, -1) : -1);
+            }
+            return new ForLongReport(failed, fixedChannels, skippedChannels, skippedOrders,
+                state.getString("playlist"), state.optString("sourceRevision"));
         } catch (JSONException error) {
             throw new IOException("Báo cáo Tunning không hợp lệ. Hãy chạy lại Tunning.", error);
         }

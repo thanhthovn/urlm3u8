@@ -148,9 +148,11 @@ final class GitHubPlaylist {
         try {
             JSONArray channels = new JSONArray();
             for (int index = 0; index < report.skipped.size(); index++) {
-                channels.put((index + 1) + ". " + report.skipped.get(index));
+                int order = index < report.skippedOrders.size() ? report.skippedOrders.get(index) : -1;
+                String number = order > 0 ? Integer.toString(order) : "?";
+                channels.put(number + ". " + report.skipped.get(index));
             }
-            SimpleDateFormat timestamp = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.ROOT);
+            SimpleDateFormat timestamp = new SimpleDateFormat("dd/MM/yyyy '·' HH:mm:ss", Locale.ROOT);
             timestamp.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
             JSONObject state = new JSONObject()
                 .put("last_push_at", timestamp.format(new Date()))

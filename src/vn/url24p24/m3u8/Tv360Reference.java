@@ -41,6 +41,7 @@ final class Tv360Reference {
         }
         Map<String, List<String>> preferredPages = new LinkedHashMap<>();
         Map<String, Set<String>> tvgIdsByChannel = new LinkedHashMap<>();
+        Map<String, Integer> orders = new LinkedHashMap<>();
         try (PushbackReader reader = new PushbackReader(new StringReader(text))) {
             List<String> header = readRow(reader, 1, HEADER.size());
             if (header == null) {
@@ -63,6 +64,7 @@ final class Tv360Reference {
                 header.indexOf("urlhash"),
             };
             int rowNumber = 2;
+            int channelOrder = 1;
             List<String> row;
             while ((row = readRow(reader, rowNumber, header.size())) != null) {
                 int currentRow = rowNumber++;
@@ -85,6 +87,8 @@ final class Tv360Reference {
                     throw invalidRow(currentRow);
                 }
                 preferredPages.putIfAbsent(key, sources(row, sourceColumns, id, currentRow));
+                orders.putIfAbsent(key, channelOrder);
+                channelOrder++;
                 if (!tvgId.isEmpty()) {
                     tvgIdsByChannel.computeIfAbsent(key, unused -> new HashSet<>()).add(tvgId);
                 }
@@ -93,7 +97,7 @@ final class Tv360Reference {
         if (preferredPages.isEmpty()) {
             throw new IOException("Tệp idkey.tsv chưa có kênh.");
         }
-        return new Tv360ChannelIndex(preferredPages, tvgIdsByChannel);
+        return new Tv360ChannelIndex(preferredPages, tvgIdsByChannel, orders);
     }
 
     private static List<String> sources(List<String> row, int[] sourceColumns, String id, int rowNumber)

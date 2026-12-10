@@ -23,13 +23,16 @@ final class Tv360ChannelIndex {
         "^vtv ?5(?:[ -]*hd)?\\s*(?:[:|–—-]\\s*)?(?:kenh\\s+)?(?:mien\\s+)?(tay nam bo|tay nguyen)\\b.*");
 
     private final Map<String, List<String>> pages;
+    private final Map<String, Integer> orders;
     private final Map<String, String> explicitIds = new HashMap<>();
     private final Set<String> ambiguousIds = new HashSet<>();
     private final Map<String, String> aliases = new HashMap<>();
     private final Set<String> ambiguous = new HashSet<>();
 
-    Tv360ChannelIndex(Map<String, List<String>> pages, Map<String, Set<String>> tvgIdsByChannel) {
+    Tv360ChannelIndex(Map<String, List<String>> pages, Map<String, Set<String>> tvgIdsByChannel,
+        Map<String, Integer> orders) {
         this.pages = new HashMap<>(pages);
+        this.orders = new HashMap<>(orders);
         for (String key : pages.keySet()) {
             for (String tvgId : tvgIdsByChannel.getOrDefault(key, Collections.emptySet())) {
                 addUniqueKey(explicitIds, ambiguousIds, normalizeTvgId(tvgId), key);
@@ -87,6 +90,11 @@ final class Tv360ChannelIndex {
             key = resolveId(code);
         }
         return key == null ? lookup(PlaylistMaintenance.channelKey(name)) : key;
+    }
+
+    int orderForName(String name) {
+        String key = resolve(null, name);
+        return key == null ? -1 : orders.getOrDefault(key, -1);
     }
 
     static String normalizeTvgId(String id) {

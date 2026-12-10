@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
     private static final int MAX_RESULTS = 40;
     private static final int MAX_QUALITY_LOOKUPS = 6;
     private static final int MAX_VISIBLE_RESULT_ROWS = 5;
+    private static final int MAX_BABY_SHARK_STATUS_LINES = 600;
     private static final int COMPACT_BROWSER_HEIGHT = 96;
     private static final int RESULT_ROW_HEIGHT = 46;
     private static final int RESULT_ROW_GAP = 2;
@@ -137,6 +138,7 @@ public final class MainActivity extends Activity {
     private static final String BABY_SHARK_PREFS = "baby_shark";
     private static final String BABY_SHARK_INTERVAL = "interval_minutes";
     private static final String BABY_SHARK_ENABLED = "enabled";
+    private static final String BABY_SHARK_RUN_COUNT = "run_count";
     private static final String READ_TV360_CHANNELS =
         "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
         + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
@@ -248,6 +250,8 @@ public final class MainActivity extends Activity {
     private boolean hideManualResultsAfterBabyShark;
     private int babySharkScanId;
     private boolean babySharkScanHandled;
+    private int babySharkProgressScanId;
+    private boolean[] babySharkScanProgressReported = new boolean[0];
     private LinearLayout babySharkPanel;
     private AlertDialog updatedM3uDialog;
     private TextView babySharkStatusView;
@@ -286,7 +290,11 @@ public final class MainActivity extends Activity {
             return;
         }
         M3uCheckService.Scan scan = M3uCheckService.latestScan();
-        if (scan == null || scan.id != babySharkScanId || scan.running) {
+        if (scan == null || scan.id != babySharkScanId) {
+            return;
+        }
+        appendBabySharkScanProgress(scan);
+        if (scan.running) {
             return;
         }
         babySharkScanHandled = true;
@@ -325,6 +333,27 @@ public final class MainActivity extends Activity {
             }
         });
     };
+
+    private void appendBabySharkScanProgress(M3uCheckService.Scan scan) {
+        if (scan.channels == null || scan.channels.isEmpty()) {
+            return;
+        }
+        if (babySharkProgressScanId != scan.id
+            || babySharkScanProgressReported.length != scan.channels.size()) {
+            babySharkProgressScanId = scan.id;
+            babySharkScanProgressReported = new boolean[scan.channels.size()];
+        }
+        for (int index = 0; index < scan.channels.size(); index++) {
+            if (babySharkScanProgressReported[index] || scan.results[index] == null) {
+                continue;
+            }
+            M3uProbe.CheckResult result = scan.results[index];
+            boolean passed = result.failure == null;
+            appendBabySharkStatus(scan.channels.get(index).name + " : "
+                + (passed ? "✓ OK" : "✕ NO"), passed ? MINT : ALERT);
+            babySharkScanProgressReported[index] = true;
+        }
+    }
 
     private static final class ScanChannel {
         final String name;
@@ -780,6 +809,10 @@ public final class MainActivity extends Activity {
 
         Button time = action("Chu trình Scan: " + babySharkLabel(current), false);
         time.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(current));
+        time.setEnabled(!babySharkRun);
+        if (babySharkRun) {
+            time.setContentDescription("Không thể đổi Chu trình Scan khi đang chạy");
+        }
         Button browserMode = action(desktopMode ? "Giao diện WEB: PC" : "Giao diện WEB: Mobile", false);
         updateBrowserModeSettingButton(browserMode);
         Button audio = action(webAudioEnabled() ? "Âm thanh Web: Bật" : "Âm thanh Web: Tắt", false);
@@ -924,6 +957,10 @@ public final class MainActivity extends Activity {
     }
 
     private void openBabySharkTimeSettings(Button display) {
+        if (babySharkRun) {
+            Toast.makeText(this, "Không thể đổi thời gian khi chu trình đang chạy.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String[] choices = {"Mỗi 1 phút", "Mỗi 5 phút", "Mỗi 15 phút", "Mỗi 1 giờ",
             "Mỗi 2 giờ", "Mỗi 3 giờ", "Mỗi 6 giờ", "Mỗi 9 giờ", "Mỗi 12 giờ"};
         int current = babySharkInterval();
@@ -1038,8 +1075,22 @@ public final class MainActivity extends Activity {
     }
 
     private void saveBabySharkInterval(int interval) {
+        if (babySharkRun) {
+            Toast.makeText(this, "Không thể đổi thời gian khi chu trình đang chạy.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         babySharkPreferences().edit().putInt(BABY_SHARK_INTERVAL, interval).apply();
         updateBabySharkButton();
+    }
+
+    private int babySharkRunCount() {
+        return Math.max(0, babySharkPreferences().getInt(BABY_SHARK_RUN_COUNT, 0));
+    }
+
+    private int incrementBabySharkRunCount() {
+        int next = babySharkRunCount() + 1;
+        babySharkPreferences().edit().putInt(BABY_SHARK_RUN_COUNT, next).apply();
+        return next;
     }
 
     private boolean babySharkEnabled() {
@@ -1140,6 +1191,7 @@ public final class MainActivity extends Activity {
         babySharkNextRunAt = 0;
         updateBabySharkCountdown();
         babySharkRun = true;
+        incrementBabySharkRunCount();
         if (requireToken) {
             babySharkManualRun = false;
         }
@@ -1147,6 +1199,8 @@ public final class MainActivity extends Activity {
         hideManualResultsAfterBabyShark = babySharkEnabled() || !userRequested;
         updateManualResultsVisibility();
         babySharkScanHandled = false;
+        babySharkProgressScanId = 0;
+        babySharkScanProgressReported = new boolean[0];
         updateBabySharkCountdown();
         setMaintenanceBusy(true);
             showStatus("URL m3u8 Scan đang Dò kênh TVThanhTho.m3u…", MUTED);
@@ -1207,16 +1261,18 @@ public final class MainActivity extends Activity {
         }
         updateBabySharkPanelVisibility();
         if (babySharkRun) {
-            babySharkCountdownView.setText("Đang chạy chu trình URL m3u8 Scan…");
+            babySharkCountdownView.setText("[" + babySharkRunCount()
+                + "] Đang chạy chu trình URL m3u8 Scan…");
             return;
         }
+        String runPrefix = "[" + babySharkRunCount() + "] ";
         int interval = babySharkInterval();
         if (!babySharkEnabled() || interval == BABY_SHARK_OFF) {
             babySharkCountdownView.setText("Lịch đang tắt.");
             return;
         }
         if (interval == BABY_SHARK_ON_OPEN) {
-            babySharkCountdownView.setText("Lượt tiếp theo: khi mở app.");
+            babySharkCountdownView.setText(runPrefix + "Lượt tiếp theo: khi mở app.");
             return;
         }
         long remaining = Math.max(0, babySharkNextRunAt - SystemClock.elapsedRealtime());
@@ -1225,7 +1281,7 @@ public final class MainActivity extends Activity {
         long minutes = (seconds % 3600) / 60;
         long rest = seconds % 60;
         babySharkCountdownView.setText(String.format(Locale.ROOT,
-            "Lượt tiếp theo sau %02d:%02d:%02d", hours, minutes, rest));
+            runPrefix + "Lượt tiếp theo sau %02d:%02d:%02d", hours, minutes, rest));
     }
 
     private void updateBabySharkPanelVisibility() {
@@ -1642,7 +1698,7 @@ public final class MainActivity extends Activity {
                 OutReport.save(this, repair.unmatched);
                 String revision = PlaylistMaintenance.SOURCE_URL.equals(repair.sourceUrl)
                     ? GitHubPlaylist.sourceRevision(source.text) : "";
-                ForLongReport report = ForLongReport.from(repair.failures.size(), draft, revision);
+                ForLongReport report = ForLongReport.from(repair.failures.size(), draft, revision, repair.reference);
                 if (babySharkRun) {
                     completeBabyShark(report);
                     return;
@@ -3125,7 +3181,7 @@ public final class MainActivity extends Activity {
         if (babySharkStatusLog.isEmpty() || !line.equals(babySharkStatusLog.get(babySharkStatusLog.size() - 1))) {
             babySharkStatusLog.add(line);
             babySharkStatusColors.add(color);
-            while (babySharkStatusLog.size() > 80) {
+            while (babySharkStatusLog.size() > MAX_BABY_SHARK_STATUS_LINES) {
                 babySharkStatusLog.remove(0);
                 babySharkStatusColors.remove(0);
             }
