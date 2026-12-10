@@ -16,16 +16,16 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ## Giao diện hiện tại
 
-- Màn hình chính không còn bảng BabyShark riêng. Khu vực BabyShark nằm trực tiếp giữa ô URL và WebView.
+- Màn hình chính không còn bảng **URL m3u8 Scan** riêng. Khu vực URL m3u8 Scan nằm trực tiếp giữa ô URL và WebView.
 - Khi chưa chạy lần nào, hai khung trạng thái được ẩn; chỉ còn nút ngang **ACTION**. Nút có cùng chiều rộng với nút xem kết quả, nền vàng, viền xanh lá, chữ đỏ, cao 66dp và cỡ chữ lớn hơn.
-- Khi chu trình chạy, nút tròn ẩn đi và nút **STOP** nhỏ màu đỏ nằm cạnh dòng `Đang chạy chu trình BabyShark…`.
+- Khi chu trình chạy, nút tròn ẩn đi và nút **STOP** nhỏ màu đỏ nằm cạnh dòng `Đang chạy chu trình URL m3u8 Scan…`.
 - Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm **Chu trình Scan: Mỗi 1 phút/...**, **Giao diện WEB: PC/Mobile**, **Dò kênh thủ công** và **Nhập token GitHub**.
 - Link M3U8 lấy thủ công ở đáy được ẩn trong chu trình và không tự hiện lại sau khi chu trình kết thúc. Người dùng mở báo cáo bằng nút **Xem kết quả vừa chạy xong**.
-- Thanh trạng thái phụ dưới WebView đã bỏ; tiến trình chỉ hiển thị trong khung trạng thái BabyShark có viền.
+- Thanh trạng thái phụ dưới WebView đã bỏ; tiến trình chỉ hiển thị trong khung trạng thái URL m3u8 Scan có viền.
 
 ## Kiểm tra và sửa playlist bằng URL m3u8 Scan
 
-1. Màn hình chính có nút tròn **ACTION** để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, đổi Web/Mobile, nhập token và chạy **OverThinking** thủ công. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
+1. Màn hình chính có nút tròn **ACTION** để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, đổi Web/Mobile, nhập token và chạy **Dò kênh** thủ công. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
 2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json` và hiện báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
 3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv` từ repo `urlm3u8`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
 4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
@@ -40,14 +40,14 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 - Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình. Khi app rời màn hình hoặc bị đóng, app STOP chu trình và tắt lịch; mở lại app không tự chạy, không giữ đồng hồ “Lượt tiếp theo” và chờ người dùng bấm **ACTION**.
 - Khi lịch đã bật, nút tròn được ẩn và STOP nhỏ màu đỏ xuất hiện. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính với số lượt đã chạy ở dạng `[N] Lượt tiếp theo...`. Mục đổi thời gian bị khóa trong lúc chu trình đang chạy.
 - Mỗi lượt tự động dùng `TVThanhTho.m3u`: **Dò kênh** kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` và `undone.json` trên `thanhthovn/iOSPremium`. Nút **Xem kết quả vừa chạy xong** mở hai phần tách biệt: báo cáo ở trên và M3U đã thay thế ở dưới.
-- Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ dừng an toàn. Khi mở lại app, BabyShark xóa phiên dò dở và bắt đầu lại chu trình từ đầu nếu lịch vẫn bật; app không tiếp tục từ kênh đang dừng. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
+- Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ STOP an toàn và lịch bị tắt. Khi mở lại app, URL m3u8 Scan xóa phiên dò dở, không giữ đồng hồ “Lượt tiếp theo” và không tự chạy; người dùng phải bật lịch rồi bấm **ACTION**. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
 - Trong lúc Tunning, mỗi nguồn bắt đầu bằng dòng `Đang dò nguồn … · Đang kiểm tra`; sau đó hiện `Tên kênh : ✓ OK` màu xanh hoặc `Tên kênh : ✕ NO` màu đỏ. Dòng `Có link X/Y nguồn dò` chỉ xuất hiện sau khi toàn bộ nguồn đã hoàn tất.
 - Bản M3U sau khi cập nhật hiển thị trong khung có viền; toàn bộ block của kênh đã thay link (tên kênh và URL mới) được tô xanh lá. Danh sách link M3U8 thủ công không tự hiện lại sau chu trình.
 
-### Chuỗi xử lý của một lượt BabyShark
+### Chuỗi xử lý của một lượt URL m3u8 Scan
 
 1. **Tải playlist**: lấy `TVThanhTho.m3u` từ raw GitHub của `iOSPremium`.
-2. **OverThinking**: đọc tên kênh, `tvg-id` và URL hiện tại; thử phát từng kênh; lưu kênh lỗi vào `balance.json`.
+2. **Dò kênh**: đọc tên kênh, `tvg-id` và URL hiện tại; thử phát từng kênh; lưu kênh lỗi vào `balance.json`.
 3. **Đọc danh mục**: tải `idkey.tsv` từ raw GitHub của repo `urlm3u8`.
 4. **Đối chiếu**: ưu tiên `tvg-id`, sau đó mới dùng tên kênh đã chuẩn hóa. Không thay đổi tên trong playlist gốc.
 5. **Tunning nguồn**: thử `url360`, rồi `urlfpt`, `urlvtv`, `urllocal`, `urlhash`. Nguồn trống hoặc không phát được sẽ chuyển sang nguồn kế tiếp.
@@ -70,8 +70,8 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 - Bản xem trước của `TVThanhTho.m3u` có nút **Push lên GitHub**. Nút này cập nhật đồng thời `TVThanhTho.m3u` và `undone.json` trên nhánh `main` của `thanhthovn/iOSPremium`; mã Android, `idkey.tsv`, script và workflow không bị ghi vào repo playlist. Dùng token có quyền **Contents: Read and write** cho `thanhthovn/iOSPremium`. Có thể nhập tay hoặc chọn `school.txt` chứa một dòng token.
 - `undone.json` ghi `last_push_at` ở đầu, theo định dạng `dd/MM/yyyy · HH:mm:ss`, kèm `timezone: Asia/Ho_Chi_Minh (UTC+07:00)` và `undone_count` là tổng số kênh chưa sửa. `channels-in` nằm trên, gồm kênh có trong `idkey.tsv` với đúng STT; `channels-out` nằm dưới, gồm kênh ngoài `idkey.tsv` và không đánh STT.
-- Khi xác nhận, app lưu token dạng mã hóa AES-GCM bằng khóa trong Android Keystore để tự điền lần sau. Trong hộp Push hoặc hộp token BabyShark, nút **Nhập school.txt/Chọn school.txt** mở trình chọn tệp; token được đọc rồi điền vào ô để người dùng xác nhận. Nếu lần xác nhận gần nhất dùng `school.txt`, app ưu tiên đọc lại tệp và dùng token đã lưu khi tệp không đọc được. Token được che trong ô nhập.
-- Hộp tiến trình hiện lúc lưu token và cập nhật GitHub. Xong, app tự mở lại toàn bộ bản M3U và hiện kết quả ở phía trên. Bản M3U vẫn xem được khi push lỗi. Nếu bản nguồn trên GitHub đã thay đổi kể từ lúc tạo bản xem trước, app báo xung đột phiên bản. Chạy lại **OverThinking** để lấy bản hiện tại.
+- Khi xác nhận, app lưu token dạng mã hóa AES-GCM bằng khóa trong Android Keystore để tự điền lần sau. Trong hộp Push hoặc hộp token URL m3u8 Scan, nút **Nhập school.txt/Chọn school.txt** mở trình chọn tệp; token được đọc rồi điền vào ô để người dùng xác nhận. Nếu lần xác nhận gần nhất dùng `school.txt`, app ưu tiên đọc lại tệp và dùng token đã lưu khi tệp không đọc được. Token được che trong ô nhập.
+- Hộp tiến trình hiện lúc lưu token và cập nhật GitHub. Xong, app tự mở lại toàn bộ bản M3U và hiện kết quả ở phía trên. Bản M3U vẫn xem được khi push lỗi. Nếu bản nguồn trên GitHub đã thay đổi kể từ lúc tạo bản xem trước, app báo xung đột phiên bản. Chạy lại **Dò kênh** để lấy bản hiện tại.
 - Đích cập nhật là `TVThanhTho.m3u` và `undone.json` trên nhánh `main`. Giữ `school.txt`, token, keystore và `local.properties` trên thiết bị hoặc máy phát triển.
 
 ### Dữ liệu riêng của app
@@ -96,7 +96,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 - App điền URL mặc định nhưng chỉ mở trang khi người dùng bấm **OK**. Chuyển chế độ **Web máy tính/Mobile** trong menu **Cài đặt**. Chế độ máy tính dùng chuỗi User-Agent theo định dạng Edge trên Windows trong Android WebView. Trang có thể vẫn giới hạn phát theo nền tảng hoặc yêu cầu DRM.
 - Danh sách M3U8 sát đáy hiện tối đa 5 link cùng lúc và cuộn khi có thêm kết quả. Chạm URL để chép toàn bộ link, hoặc nhấn giữ rồi chọn **Sao chép URL**. Nút **▶** màu tím mở link bằng trình duyệt mặc định. Chất lượng hiện khi app xác định được.
 - M3U8 có token có thể hết hạn. Nếu token có trường `exp`, đổi giá trị Unix này sang giờ Việt Nam để đọc mốc hết hạn. Việc kiểm tra link có phát được dựa trên phản hồi thực tế của máy chủ. Giữ URL có token trong phạm vi cần dùng khi chia sẻ log.
-- Lượt kiểm tra M3U chạy bằng foreground service. **Tunning** sử dụng WebView và dừng khi màn hình chính tạm dừng. Việc web tiếp tục phát lúc khóa màn hình phụ thuộc thiết bị và trang. Bấm tên app ở góc trái để đóng ứng dụng. Danh sách kết quả thủ công tối đa 5 dòng và bị ẩn trong/sau chu trình BabyShark cho đến khi người dùng lấy link thủ công mới.
+- Lượt kiểm tra M3U chạy bằng foreground service. **Tunning** sử dụng WebView và dừng khi màn hình chính tạm dừng. Việc web tiếp tục phát lúc khóa màn hình phụ thuộc thiết bị và trang. Bấm tên app ở góc trái để đóng ứng dụng. Danh sách kết quả thủ công tối đa 5 dòng và bị ẩn trong/sau chu trình URL m3u8 Scan cho đến khi người dùng lấy link thủ công mới.
 
 ## Điểm vào mã nguồn
 
@@ -104,7 +104,7 @@ Mã Java nằm ở `work/m3u8-android/src/vn/url24p24/m3u8`. Cấu hình build v
 
 | Tệp | Vai trò |
 | --- | --- |
-| `MainActivity.java` | Thanh công cụ, WebView, báo cáo OverThinking và Tunning, áp dụng M3U, hộp token, tiến trình và kết quả push. |
+| `MainActivity.java` | Thanh công cụ, WebView, báo cáo Dò kênh và Tunning, áp dụng M3U, hộp token, tiến trình và kết quả push. |
 | `M3uCheckActivity.java`, `M3uCheckService.java`, `M3uProbe.java` | Màn hình quét, kiểm tra luồng, đọc playlist và trả báo cáo sau khi lưu balance. |
 | `LinkClipboard.java` | Sao chép URL đầy đủ và hiện phản hồi. |
 | `Tv360Reference.java`, `Tv360ChannelIndex.java` | Đọc danh mục, xác định thứ tự nguồn và đối chiếu `tvg-id` hoặc tên. |
