@@ -240,6 +240,7 @@ public final class MainActivity extends Activity {
     private boolean activityResumed;
     private boolean babySharkSessionStarted;
     private boolean babySharkRun;
+    private boolean hideManualResultsAfterBabyShark;
     private int babySharkScanId;
     private boolean babySharkScanHandled;
     private LinearLayout babySharkPanel;
@@ -1100,6 +1101,7 @@ public final class MainActivity extends Activity {
         babySharkNextRunAt = 0;
         updateBabySharkCountdown();
         babySharkRun = true;
+        hideManualResultsAfterBabyShark = babySharkEnabled() || !userRequested;
         updateManualResultsVisibility();
         babySharkScanHandled = false;
         updateBabySharkCountdown();
@@ -1121,7 +1123,10 @@ public final class MainActivity extends Activity {
         }
         appendBabySharkStatus(message, color);
         babySharkRun = false;
-        updateManualResultsVisibility();
+        if (!hideManualResultsAfterBabyShark) {
+            updateManualResultsVisibility();
+        }
+        hideManualResultsAfterBabyShark = false;
         setMaintenanceBusy(false);
         showStatus(message, color);
         scheduleBabySharkTick();
@@ -1140,7 +1145,10 @@ public final class MainActivity extends Activity {
         appendBabySharkStatus(message, color);
         babySharkRun = false;
         babySharkScanHandled = false;
-        updateManualResultsVisibility();
+        if (!hideManualResultsAfterBabyShark) {
+            updateManualResultsVisibility();
+        }
+        hideManualResultsAfterBabyShark = false;
         setMaintenanceBusy(false);
         updateBabySharkButton();
         updateBabySharkCountdown();
@@ -1480,8 +1488,12 @@ public final class MainActivity extends Activity {
                         ? new PlaylistMaintenance.Replacement(playerName, url)
                         : PlaylistMaintenance.Replacement.fromSource(target.url, url);
                     acceptBaLongCandidate(scan, entry, replacement);
+                    showBaLongSourceResult(scan, target, "OK", MINT);
                 } else if (repair.tested.size() >= MAX_BALONG_CANDIDATES) {
+                    showBaLongSourceResult(scan, target, "NO", ALERT);
                     finishScanChannel(scan);
+                } else {
+                    showBaLongSourceResult(scan, target, "NO", ALERT);
                 }
             });
             return;
@@ -1504,12 +1516,16 @@ public final class MainActivity extends Activity {
             if (error == null) {
                 ChannelResult entry = new ChannelResult(target.pageKey, target.name, target.url);
                 acceptBaLongCandidate(scan, entry, PlaylistMaintenance.Replacement.fromSource(target.url, target.url));
+                showBaLongSourceResult(scan, target, "OK", MINT);
             } else if ("HTTP 429".equals(error)) {
+                showBaLongSourceResult(scan, target, "NO", ALERT);
                 scan.repair.rateLimitedHosts.add(target.host);
                 finishScanChannel(scan);
             } else if (isPlaylist(Uri.parse(target.url)) || "HTTP 404".equals(error) || "HTTP 410".equals(error)) {
+                showBaLongSourceResult(scan, target, "NO", ALERT);
                 finishScanChannel(scan);
             } else {
+                showBaLongSourceResult(scan, target, "NO", ALERT);
                 scheduleScan(scan, () -> finishScanChannel(scan), SCAN_CHANNEL_TIMEOUT);
                 openBrowser(target.url);
             }
@@ -2116,6 +2132,14 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void showBaLongSourceResult(TvScan scan, ScanChannel target, String result, int color) {
+        int sourceNumber = scan.channels.indexOf(target) + 1;
+        showStatus("Đang dò nguồn " + sourceNumber + "/" + scan.channels.size()
+            + " · " + target.name + " · " + result, color);
+        showStatus("Có link " + scan.repair.replacements.size() + "/"
+            + scan.channels.size() + " nguồn dò", MUTED);
+    }
+
     private void scanNextChannel(TvScan scan, boolean openFreshPage) {
         ScanChannel target = scan.target();
         if (target == null) {
@@ -2129,7 +2153,7 @@ public final class MainActivity extends Activity {
         }
         showStatus((scan.repair == null ? "Đang dò " : "Đang dò nguồn ")
             + (scan.index + 1) + "/" + scan.channels.size() + " · " + target.name
-            + (scan.repair == null ? "" : " · Có link " + scan.repair.replacements.size()), MUTED);
+            + (scan.repair == null ? "" : " · Đang kiểm tra"), MUTED);
         scan.previousUrls.clear();
         scheduleScan(scan, () -> finishScanChannel(scan), SCAN_CHANNEL_TIMEOUT);
 
