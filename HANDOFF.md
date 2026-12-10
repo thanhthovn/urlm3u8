@@ -14,24 +14,54 @@ Từ ngày 07/12/2026, danh mục `idkey.tsv`, script `scripts/update_idkey.py`,
 
 App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 17, Android SDK Platform 35, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. App hỗ trợ từ Android 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Khi ký bản release, chọn keystore bằng đường dẫn tuyệt đối.
 
+## Giao diện hiện tại
+
+- Màn hình chính không còn bảng BabyShark riêng. Khu vực BabyShark nằm trực tiếp giữa ô URL và WebView.
+- Khi chưa chạy lần nào, hai khung trạng thái được ẩn; chỉ còn nút tròn **BEGJN**. Nút có nền tối, viền đỏ và chữ vàng.
+- Khi chu trình chạy, nút tròn ẩn đi và nút **STOP** nhỏ màu đỏ nằm cạnh dòng `Đang chạy chu trình BabyShark…`.
+- Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm chọn lịch, đổi **Web máy tính/Mobile**, chạy **OverThinking** thủ công và nhập token.
+- Link M3U8 lấy thủ công ở đáy được ẩn trong chu trình và không tự hiện lại sau khi chu trình kết thúc. Người dùng mở báo cáo bằng nút **Xem kết quả vừa chạy xong**.
+- Thanh trạng thái phụ dưới WebView đã bỏ; tiến trình chỉ hiển thị trong khung trạng thái BabyShark có viền.
+
 ## Kiểm tra và sửa playlist bằng BabyShark
 
-1. Màn hình chính luôn có nút tròn **BEGJN** ở giữa để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, nhập token và chạy **OverThinking** thủ công. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
-2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json`, tự đóng màn hình quét và mở báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
+1. Màn hình chính có nút tròn **BEGJN** để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, đổi Web/Mobile, nhập token và chạy **OverThinking** thủ công. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
+2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json` và hiện báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
 3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv` từ repo `urlm3u8`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
 4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
 5. Bấm **Thay thế vào file M3U** để lưu và mở toàn bộ bản xem trước trên thiết bị. App chỉ đổi URL tại các mục đã khớp, giữ tên kênh, `tvg-id` và metadata gốc. Với playlist khác nguồn mặc định, app lưu `playlist-da-cap-nhat.m3u`.
 
 ### BabyShark — lịch tự động
 
-- Không còn bảng BabyShark riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút tròn **BEGJN** và nút xem kết quả. Khi lịch bật, nút tròn ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, chọn giao diện Web máy tính/Mobile, chạy **OverThinking** thủ công và nhập/lưu token.
+- Không còn bảng BabyShark riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút tròn **BEGJN** và nút xem kết quả. Khi lịch bật hoặc chu trình đang chạy, nút tròn ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, chọn giao diện Web máy tính/Mobile, chạy **OverThinking** thủ công và nhập/lưu token.
 - Nút thời gian có các lựa chọn **Tắt**, **Khi mở app**, **Mỗi 1 phút**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn xong bấm **BEGJN** để bật lịch và chạy ngay lượt đầu. Màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
 - Nếu chưa có token, lần đầu bấm **BEGJN**, **OverThinking** hoặc **Token** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình; các lần sau không hỏi lại.
 - Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình.
-- Khi lịch đã bật, nút tròn đổi thành **STOP**. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính.
-- Mỗi lượt tự động dùng `TVThanhTho.m3u`: OverThinking kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Kết quả được báo ở thanh trạng thái; app không tự bật hộp M3U sau khi chạy xong mà hiện nút **Xem kết quả vừa chạy xong** trên bảng để mở khi cần.
+- Khi lịch đã bật, nút tròn được ẩn và STOP nhỏ màu đỏ xuất hiện. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính.
+- Mỗi lượt tự động dùng `TVThanhTho.m3u`: OverThinking kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Kết quả được báo trong nhật ký có viền; app không tự bật hộp M3U sau khi chạy xong mà hiện nút **Xem kết quả vừa chạy xong** để mở khi cần.
 - Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ dừng an toàn; khi mở lại app, lịch sẽ tiếp tục theo lựa chọn đã lưu. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
-- Bản M3U sau khi cập nhật hiển thị trong khung có viền; toàn bộ block của kênh đã thay link (tên kênh và URL mới) được tô xanh lá. Báo cáo thành công không hiện nút Push thủ công; nút này chỉ xuất hiện khi chưa push hoặc push lỗi.
+- Trong lúc Tunning, mỗi nguồn bắt đầu bằng dòng `Đang dò nguồn … · Đang kiểm tra`; sau đó hiện `Tên kênh : ✓ OK` màu xanh hoặc `Tên kênh : ✕ NO` màu đỏ. Dòng `Có link X/Y nguồn dò` chỉ xuất hiện sau khi toàn bộ nguồn đã hoàn tất.
+- Bản M3U sau khi cập nhật hiển thị trong khung có viền; toàn bộ block của kênh đã thay link (tên kênh và URL mới) được tô xanh lá. Danh sách link M3U8 thủ công không tự hiện lại sau chu trình.
+
+### Chuỗi xử lý của một lượt BabyShark
+
+1. **Tải playlist**: lấy `TVThanhTho.m3u` từ raw GitHub của `iOSPremium`.
+2. **OverThinking**: đọc tên kênh, `tvg-id` và URL hiện tại; thử phát từng kênh; lưu kênh lỗi vào `balance.json`.
+3. **Đọc danh mục**: tải `idkey.tsv` từ raw GitHub của repo `urlm3u8`.
+4. **Đối chiếu**: ưu tiên `tvg-id`, sau đó mới dùng tên kênh đã chuẩn hóa. Không thay đổi tên trong playlist gốc.
+5. **Tunning nguồn**: thử `url360`, rồi `urlfpt`, `urlvtv`, `urllocal`, `urlhash`. Nguồn trống hoặc không phát được sẽ chuyển sang nguồn kế tiếp.
+6. **Ghi nhận**: mỗi nguồn có kết quả `✓ OK` hoặc `✕ NO`; tổng `Có link X/Y nguồn dò` chỉ ghi sau khi hết lượt dò.
+7. **Rewrite**: thay URL cho các kênh có replacement, giữ nguyên metadata M3U.
+8. **Push**: dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên nhánh `main` của `iOSPremium`.
+9. **Kết thúc**: lưu báo cáo, ẩn các link thủ công và để nút **Xem kết quả vừa chạy xong** cho người dùng mở khi cần.
+
+### Quy tắc hiển thị trạng thái
+
+- `Đang dò nguồn N/T · Tên kênh · Đang kiểm tra`: đang mở/kiểm tra nguồn hiện tại.
+- `Tên kênh : ✓ OK`: nguồn vừa kiểm tra có link phát được; màu xanh.
+- `Tên kênh : ✕ NO`: nguồn vừa kiểm tra không dùng được; màu đỏ.
+- `Có link X/Y nguồn dò`: tổng số replacement tìm được trên tổng nguồn sau khi lượt Tunning kết thúc.
+- Trạng thái được lưu tối đa 80 dòng gần nhất trong bộ nhớ phiên app.
 
 ## Push playlist và lưu token
 
@@ -59,10 +89,10 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ## Trình duyệt tích hợp
 
-- App điền URL mặc định nhưng chỉ mở trang khi người dùng bấm **OK**. Nút cạnh **OK** đổi chế độ máy tính hoặc điện thoại. Chế độ máy tính dùng chuỗi User-Agent theo định dạng Edge trên Windows trong Android WebView. Trang có thể vẫn giới hạn phát theo nền tảng hoặc yêu cầu DRM.
+- App điền URL mặc định nhưng chỉ mở trang khi người dùng bấm **OK**. Chuyển chế độ **Web máy tính/Mobile** trong menu **Cài đặt**. Chế độ máy tính dùng chuỗi User-Agent theo định dạng Edge trên Windows trong Android WebView. Trang có thể vẫn giới hạn phát theo nền tảng hoặc yêu cầu DRM.
 - Danh sách M3U8 sát đáy hiện tối đa 5 link cùng lúc và cuộn khi có thêm kết quả. Chạm URL để chép toàn bộ link, hoặc nhấn giữ rồi chọn **Sao chép URL**. Nút **▶** màu tím mở link bằng trình duyệt mặc định. Chất lượng hiện khi app xác định được.
 - M3U8 có token có thể hết hạn. Nếu token có trường `exp`, đổi giá trị Unix này sang giờ Việt Nam để đọc mốc hết hạn. Việc kiểm tra link có phát được dựa trên phản hồi thực tế của máy chủ. Giữ URL có token trong phạm vi cần dùng khi chia sẻ log.
-- Lượt kiểm tra M3U chạy bằng foreground service. **Tunning** sử dụng WebView và dừng khi màn hình chính tạm dừng. Việc web tiếp tục phát lúc khóa màn hình phụ thuộc thiết bị và trang. Bấm tên app ở góc trái để đóng ứng dụng.
+- Lượt kiểm tra M3U chạy bằng foreground service. **Tunning** sử dụng WebView và dừng khi màn hình chính tạm dừng. Việc web tiếp tục phát lúc khóa màn hình phụ thuộc thiết bị và trang. Bấm tên app ở góc trái để đóng ứng dụng. Danh sách kết quả thủ công tối đa 5 dòng và bị ẩn trong/sau chu trình BabyShark cho đến khi người dùng lấy link thủ công mới.
 
 ## Điểm vào mã nguồn
 
@@ -95,5 +125,16 @@ Mã Java nằm ở `work/m3u8-android/src/vn/url24p24/m3u8`. Cấu hình build v
   git status --short
   git add -A -- .gitattributes .github .gitignore AndroidManifest.xml HANDOFF.md README.md assets build.gradle gradle gradlew gradlew.bat idkey.tsv res scripts settings.gradle src
   git commit -m "Update URL m3u8 Android app"
+  git pull --rebase origin main
   git push origin main
   ```
+
+- Nếu `git pull --rebase` báo file đang conflict, chạy `git status`, mở từng file có dấu conflict để chọn nội dung đúng, sau đó:
+
+  ```powershell
+  git add <file-da-giai-quyet>
+  git rebase --continue
+  git push origin main
+  ```
+
+- Không dùng `git reset --hard` nếu chưa sao lưu vì có thể xóa thay đổi giao diện hoặc mã nguồn đang làm.
