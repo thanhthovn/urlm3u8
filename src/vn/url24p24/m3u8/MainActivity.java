@@ -106,6 +106,7 @@ public final class MainActivity extends Activity {
     private static final int MOBILE_BUTTON_COLOR = 0xffffd34e;
     private static final int DESKTOP_BUTTON_COLOR = 0xffff9348;
     private static final int PLAY_ICON_COLOR = 0xffb98aff;
+    private static final int SETTINGS_BUTTON_COLOR = 0xffc8a7ff;
     private static final String DEFAULT_BROWSER_URL = "https://tv360.vn/";
     private static final Pattern CHROME_MAJOR_VERSION = Pattern.compile("Chrome/(\\d+)\\.");
     private static final String COMPACT_PLAYER_CSS =
@@ -240,6 +241,7 @@ public final class MainActivity extends Activity {
     private boolean activityResumed;
     private boolean babySharkSessionStarted;
     private boolean babySharkRun;
+    private boolean babySharkManualRun;
     private boolean hideManualResultsAfterBabyShark;
     private int babySharkScanId;
     private boolean babySharkScanHandled;
@@ -543,6 +545,8 @@ public final class MainActivity extends Activity {
         topBar.addView(titleSlot, new LinearLayout.LayoutParams(0, -2, 1f));
 
         babySharkButton = addToolbarAction(topBar, "Cài đặt", this::openBabySharkSettings);
+        babySharkButton.setTextColor(BACKGROUND);
+        babySharkButton.setBackground(rounded(SETTINGS_BUTTON_COLOR, SETTINGS_BUTTON_COLOR));
         updateBabySharkButton();
         addBrowserAddressRow(controls);
 
@@ -898,23 +902,20 @@ public final class MainActivity extends Activity {
     }
 
     private void runBabySharkManually() {
-        if (!hasStoredGitHubToken()) {
-            askBabySharkToken(babySharkInterval(), true, false);
-            return;
-        }
         appendBabySharkStatus("Bắt đầu Dò kênh thủ công.", MINT);
-        runBabySharkNow(true);
+        babySharkManualRun = true;
+        runBabySharkNow(false, false);
     }
 
     private void openBabySharkTimeSettings(Button display) {
-        String[] choices = {"Tắt", "Khi mở app", "Mỗi 1 phút", "Mỗi 1 giờ", "Mỗi 2 giờ", "Mỗi 3 giờ",
-            "Mỗi 6 giờ", "Mỗi 9 giờ", "Mỗi 12 giờ"};
+        String[] choices = {"Mỗi 1 phút", "Mỗi 5 phút", "Mỗi 15 phút", "Mỗi 1 giờ",
+            "Mỗi 2 giờ", "Mỗi 3 giờ", "Mỗi 6 giờ", "Mỗi 9 giờ", "Mỗi 12 giờ"};
         int current = babySharkInterval();
-        int checked = current == BABY_SHARK_ON_OPEN ? 1 : 5;
-        int[] minutes = {1, 60, 120, 180, 360, 540, 720};
+        int checked = 5;
+        int[] minutes = {1, 5, 15, 60, 120, 180, 360, 540, 720};
         for (int index = 0; index < minutes.length; index++) {
             if (current == minutes[index]) {
-                checked = index + 2;
+                checked = index;
                 break;
             }
         }
@@ -923,15 +924,8 @@ public final class MainActivity extends Activity {
             .setTitle("Thời gian URL m3u8 Scan")
             .setSingleChoiceItems(choices, checked, (dialog, which) -> {
                 selected[0] = which;
-                int interval = which == 0 ? BABY_SHARK_OFF : which == 1 ? BABY_SHARK_ON_OPEN
-                    : minutes[which - 2];
+                int interval = minutes[which];
                 saveBabySharkInterval(interval);
-                if (interval == BABY_SHARK_OFF) {
-                    saveBabySharkEnabled(false);
-                    if (babySharkRun) {
-            stopBabyShark("Đã tắt URL m3u8 Scan.", MUTED);
-                    }
-                }
                 display.setText("Chu trình Scan: " + babySharkLabel(interval));
                 display.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(interval));
                 if (!babySharkRun) {
@@ -1095,11 +1089,18 @@ public final class MainActivity extends Activity {
     }
 
     private void runBabySharkNow(boolean userRequested) {
+        runBabySharkNow(userRequested, true);
+    }
+
+    private void runBabySharkNow(boolean userRequested, boolean requireToken) {
         if (!activityResumed || babySharkRun || maintenanceBusy || autoScan != null
             || M3uCheckService.isChecking()) {
+            if (!requireToken) {
+                babySharkManualRun = false;
+            }
             return;
         }
-        if (!hasStoredGitHubToken()) {
+        if (requireToken && !hasStoredGitHubToken()) {
             if (userRequested) {
                 openBabySharkSettings();
             }
@@ -1123,6 +1124,9 @@ public final class MainActivity extends Activity {
         babySharkNextRunAt = 0;
         updateBabySharkCountdown();
         babySharkRun = true;
+        if (requireToken) {
+            babySharkManualRun = false;
+        }
         updateBabySharkButton();
         hideManualResultsAfterBabyShark = babySharkEnabled() || !userRequested;
         updateManualResultsVisibility();
@@ -1146,6 +1150,7 @@ public final class MainActivity extends Activity {
         }
         appendBabySharkStatus(message, color);
         babySharkRun = false;
+        babySharkManualRun = false;
         updateBabySharkButton();
         if (resultsPanel != null) {
             resultsPanel.setVisibility(View.GONE);
@@ -1168,6 +1173,7 @@ public final class MainActivity extends Activity {
         }
         appendBabySharkStatus(message, color);
         babySharkRun = false;
+        babySharkManualRun = false;
         babySharkScanHandled = false;
         if (resultsPanel != null) {
             resultsPanel.setVisibility(View.GONE);
@@ -1218,8 +1224,10 @@ public final class MainActivity extends Activity {
     }
 
     private void completeBabyShark(ForLongReport report) {
+        boolean manualRun = babySharkManualRun;
         runOnUiThread(() -> appendBabySharkStatus("Tunning hoàn tất: sửa được " + report.changes.size()
-            + "/" + report.failed + " kênh. Đang lưu M3U và cập nhật GitHub…", MUTED));
+            + "/" + report.failed + " kênh. Đang lưu M3U"
+            + (manualRun ? " để bạn xem và Push thủ công…" : " và cập nhật GitHub…"), MUTED));
         String message;
         int color;
         try {
@@ -1228,6 +1236,10 @@ public final class MainActivity extends Activity {
             if (report.changes.isEmpty()) {
                 message = "URL m3u8 Scan hoàn tất: sửa được 0/" + report.failed + " kênh, chưa có gì để push.";
                 color = report.failed == 0 ? MINT : ALERT;
+            } else if (manualRun) {
+                message = "Dò kênh hoàn tất: đã tìm được link thay thế cho " + report.changes.size()
+                    + "/" + report.failed + " kênh. Hãy xem kết quả và Push thủ công nếu muốn.";
+                color = MINT;
             } else {
                 String token = GitHubTokenStore.load(this);
                 if (TextUtils.isEmpty(token)) {
@@ -1247,7 +1259,7 @@ public final class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (!isFinishing() && !isDestroyed()) {
                 lastBabySharkReport = report;
-                lastBabySharkResult = result;
+                lastBabySharkResult = manualRun ? null : result;
                 lastBabySharkResultColor = resultColor;
                 if (babySharkResultButton != null) {
                     babySharkResultButton.setVisibility(View.VISIBLE);
@@ -3206,10 +3218,9 @@ public final class MainActivity extends Activity {
         activityResumed = true;
         if (!babySharkSessionStarted) {
             babySharkSessionStarted = true;
-            if (babySharkEnabled()) {
-                runBabySharkNow(false);
-            }
         }
+        // Reopening the app must not start a scan immediately. If a schedule is
+        // enabled, scheduleBabySharkTick() starts a fresh countdown instead.
         scheduleBabySharkTick();
     }
 

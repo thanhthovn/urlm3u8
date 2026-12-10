@@ -34,9 +34,9 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 ### URL m3u8 Scan — lịch tự động
 
 - Không còn bảng riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút ngang **ACTION** và nút xem kết quả. Khi lịch bật hoặc chu trình đang chạy, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, chọn giao diện Web máy tính/Mobile, chạy **Dò kênh** thủ công và nhập/lưu token.
-- Nút thời gian có các lựa chọn **Tắt**, **Khi mở app**, **Mỗi 1 phút**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn xong bấm **ACTION** để bật lịch và chạy ngay lượt đầu. Màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
-- Nếu chưa có token, lần đầu bấm **ACTION**, **OverThinking** hoặc **Token** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. Hộp nhập token BabyShark có nút **Nhập school.txt** để chọn tệp token từ thiết bị, điền vào ô rồi bấm lưu. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình; các lần sau không hỏi lại.
-- Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình. Khi quay lại sau khi tắt màn hình, app làm mới WebView và phiên dò.
+- Nút thời gian có các lựa chọn **Mỗi 1 phút**, **Mỗi 5 phút**, **Mỗi 15 phút**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn xong bấm **ACTION** để bật lịch và chạy ngay lượt đầu. Có thể dừng lịch bằng STOP; màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
+- Nếu chưa có token, lần đầu bấm **ACTION** hoặc **Nhập token GitHub** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. **Dò kênh thủ công** không hỏi token và không tự push; sau khi dò xong, người dùng xem kết quả rồi tự bấm Push nếu muốn. Hộp nhập token có nút **Nhập school.txt** để chọn tệp token từ thiết bị, điền vào ô rồi bấm lưu. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình tự động; các lần sau không hỏi lại.
+- Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình. Khi quay lại sau khi tắt màn hình hoặc đóng/mở lại app, app làm mới WebView và phiên dò nhưng **không chạy ngay lập tức**; nếu lịch đang bật, đồng hồ được tính lại từ đầu tới lượt kế tiếp.
 - Khi lịch đã bật, nút tròn được ẩn và STOP nhỏ màu đỏ xuất hiện. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính.
 - Mỗi lượt tự động dùng `TVThanhTho.m3u`: **Dò kênh** kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Nút **Xem kết quả vừa chạy xong** mở hai phần tách biệt: báo cáo ở trên và M3U đã thay thế ở dưới.
 - Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ dừng an toàn. Khi mở lại app, BabyShark xóa phiên dò dở và bắt đầu lại chu trình từ đầu nếu lịch vẫn bật; app không tiếp tục từ kênh đang dừng. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
@@ -52,7 +52,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 5. **Tunning nguồn**: thử `url360`, rồi `urlfpt`, `urlvtv`, `urllocal`, `urlhash`. Nguồn trống hoặc không phát được sẽ chuyển sang nguồn kế tiếp.
 6. **Ghi nhận**: mỗi nguồn có kết quả `✓ OK` hoặc `✕ NO`; tổng `Có link X/Y nguồn dò` chỉ ghi sau khi hết lượt dò.
 7. **Rewrite**: thay URL cho các kênh có replacement, giữ nguyên metadata M3U.
-8. **Push**: dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên nhánh `main` của `iOSPremium`.
+8. **Push**: chu trình ACTION dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên nhánh `main` của `iOSPremium`; Dò kênh thủ công chỉ hiện kết quả và chờ người dùng Push.
 9. **Kết thúc**: lưu báo cáo, ẩn các link thủ công và để nút **Xem kết quả vừa chạy xong** cho người dùng mở khi cần.
 
 ### Quy tắc hiển thị trạng thái
