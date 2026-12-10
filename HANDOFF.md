@@ -87,7 +87,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 - `idkey.tsv` nằm ở gốc repo `urlm3u8`. App tải bản trên nhánh `main` qua raw.githubusercontent.com. Tệp ở gốc project không được đóng gói vào APK.
 - Header của `idkey.tsv` là `name`, `tvg-id`, `url360`, `urlfpt`, `urlvtv`, `urllocal`, `urlhash`, phân cách bằng tab. `tvg-id` dùng dạng bỏ dấu `#`. Danh mục giữ thứ tự dòng hiện có. ID trang nguồn nằm trong URL.
-- Workflow **tunning url tv** được đặt lúc **23:00 giờ Việt Nam**, có lượt dự phòng **23:35** nếu chưa có lượt tự động thành công trong khung giờ. Khi chạy tay, chọn TV360, VTVgo hoặc cả hai. Tùy chọn **preview** thử ID 1–4 và giữ nguyên tệp. [Workflow](https://github.com/thanhthovn/urlm3u8/actions/workflows/update-idkey.yml)
+- Workflow **tunning url tv** chạy mỗi ngày lúc **13:00 giờ Việt Nam (Asia/Ho_Chi_Minh)**. Khi chạy tay, chọn TV360, VTVgo hoặc cả hai. Tùy chọn **preview** thử ID 1–4 và giữ nguyên tệp. [Workflow](https://github.com/thanhthovn/urlm3u8/actions/workflows/update-idkey.yml)
 - Lượt đầy đủ rà ID **1–512** để lấy tên và URL trang kênh. TV360 cập nhật `url360`, VTVgo cập nhật `urlvtv`. Script giữ các dòng hiện có và các cột `urlfpt`, `urllocal`, `urlhash`. App tìm và kiểm tra URL phát trong bước **Tunning**.
 - Script đọc `TVThanhTho.m3u` từ `iOSPremium` qua raw URL để lấy gợi ý `tvg-id`, và đọc trước khi quét để báo lỗi sớm nếu không tải được. Chạy thử trên máy: `python scripts/update_idkey.py --source tv360 --first-id 1 --last-id 4 --dry-run`. Thêm `--playlist <đường dẫn hoặc URL>` để dùng playlist khác.
 

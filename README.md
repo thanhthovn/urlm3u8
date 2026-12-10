@@ -33,7 +33,7 @@ Trong bản M3U xem trước, block của kênh đã thay link được tô xanh
 - `TVThanhTho.m3u` và `undone.json` được đọc/push tại repo [iOSPremium](https://github.com/thanhthovn/iOSPremium). `undone.json` chứa thời gian push gần nhất theo giờ Việt Nam, tên múi giờ `Asia/Ho_Chi_Minh` và `UTC+07:00`, tổng số kênh chưa sửa, cùng hai nhóm `channels-in` (có STT theo `idkey.tsv`) và `channels-out` (ngoài danh mục, không STT).
 - `idkey.tsv`, script quét và workflow chạy hằng ngày nằm tại repo [urlm3u8](https://github.com/thanhthovn/urlm3u8). App đọc danh mục từ [idkey.tsv](https://raw.githubusercontent.com/thanhthovn/urlm3u8/main/idkey.tsv), nên cập nhật danh mục không làm thay đổi playlist ở iOSPremium.
 
-Bước **Tunning** dùng danh mục kênh [`idkey.tsv`](idkey.tsv) trong repo này. Workflow [**tunning url tv**](.github/workflows/update-idkey.yml) chạy [`scripts/update_idkey.py`](scripts/update_idkey.py) mỗi đêm để cập nhật danh mục từ TV360 và VTVgo. Playlist `TVThanhTho.m3u` vẫn nằm ở [iOSPremium](https://github.com/thanhthovn/iOSPremium).
+Bước **Tunning** dùng danh mục kênh [`idkey.tsv`](idkey.tsv) trong repo này. Workflow [**tunning url tv**](.github/workflows/update-idkey.yml) chạy mỗi ngày lúc **13:00 giờ Việt Nam** để cập nhật danh mục từ TV360 và VTVgo. Playlist `TVThanhTho.m3u` vẫn nằm ở [iOSPremium](https://github.com/thanhthovn/iOSPremium).
 
 Quy trình đầy đủ và cấu hình nguồn kênh có trong [tài liệu bàn giao](HANDOFF.md).
 
