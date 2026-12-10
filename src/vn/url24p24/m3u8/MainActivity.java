@@ -624,9 +624,12 @@ public final class MainActivity extends Activity {
         babySharkButton.setTextColor(BACKGROUND);
         babySharkButton.setBackground(rounded(SETTINGS_BUTTON_COLOR, SETTINGS_BUTTON_COLOR));
         updateBabySharkButton();
-        addBrowserAddressRow(controls);
-
         babySharkPanel = buildBabySharkPanel();
+        // Keep ACTION above the address field so it is the first main control.
+        // The status/countdown panel remains below the URL field.
+        babySharkPanel.removeView(babySharkBeginSlot);
+        controls.addView(babySharkBeginSlot, new LinearLayout.LayoutParams(-1, dp(78)));
+        addBrowserAddressRow(controls);
         screen.addView(babySharkPanel, new LinearLayout.LayoutParams(-1, -2));
 
         browserSlot = new FrameLayout(this);
