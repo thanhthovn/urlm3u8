@@ -254,6 +254,7 @@ public final class MainActivity extends Activity {
     private Button babySharkTimeButton;
     private Button babySharkResultButton;
     private final ArrayList<String> babySharkStatusLog = new ArrayList<>();
+    private final ArrayList<Integer> babySharkStatusColors = new ArrayList<>();
     private long babySharkNextRunAt;
     private ForLongReport lastBabySharkReport;
     private String lastBabySharkResult;
@@ -845,12 +846,13 @@ public final class MainActivity extends Activity {
         Button begin = babySharkBeginButton;
         begin.setTextSize(18);
         begin.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        begin.setTextColor(BACKGROUND);
+        begin.setTextColor(MOBILE_BUTTON_COLOR);
         begin.setGravity(Gravity.CENTER);
         begin.setAllCaps(false);
         GradientDrawable beginBackground = new GradientDrawable();
         beginBackground.setShape(GradientDrawable.OVAL);
-        beginBackground.setColor(MINT);
+        beginBackground.setColor(PANEL);
+        beginBackground.setStroke(dp(2), Color.rgb(235, 50, 45));
         begin.setBackground(beginBackground);
         begin.setContentDescription("BEGJN, bắt đầu chu trình BabyShark");
         FrameLayout.LayoutParams beginParams = new FrameLayout.LayoutParams(dp(148), dp(148), Gravity.CENTER);
@@ -1124,8 +1126,8 @@ public final class MainActivity extends Activity {
         }
         appendBabySharkStatus(message, color);
         babySharkRun = false;
-        if (!hideManualResultsAfterBabyShark) {
-            updateManualResultsVisibility();
+        if (resultsPanel != null) {
+            resultsPanel.setVisibility(View.GONE);
         }
         hideManualResultsAfterBabyShark = false;
         setMaintenanceBusy(false);
@@ -1146,8 +1148,8 @@ public final class MainActivity extends Activity {
         appendBabySharkStatus(message, color);
         babySharkRun = false;
         babySharkScanHandled = false;
-        if (!hideManualResultsAfterBabyShark) {
-            updateManualResultsVisibility();
+        if (resultsPanel != null) {
+            resultsPanel.setVisibility(View.GONE);
         }
         hideManualResultsAfterBabyShark = false;
         setMaintenanceBusy(false);
@@ -1559,6 +1561,8 @@ public final class MainActivity extends Activity {
     }
 
     private void finishBaLong(TvScan scan) {
+        showStatus("Có link " + scan.repair.replacements.size() + "/"
+            + scan.channels.size() + " nguồn dò", scan.repair.replacements.isEmpty() ? MUTED : MINT);
         stopAutoScan(null, MUTED);
         setMaintenanceBusy(true);
         showStatus("Tunning đang tổng hợp kết quả…", MUTED);
@@ -2137,11 +2141,8 @@ public final class MainActivity extends Activity {
 
     private void showBaLongSourceResult(TvScan scan, ScanChannel target, String result, int color) {
         scan.repair.reportedSources.add(target);
-        int sourceNumber = scan.channels.indexOf(target) + 1;
-        showStatus("Đang dò nguồn " + sourceNumber + "/" + scan.channels.size()
-            + " · " + target.name + " · " + result, color);
-        showStatus("Có link " + scan.repair.replacements.size() + "/"
-            + scan.channels.size() + " nguồn dò", MUTED);
+        String mark = "OK".equals(result) ? "✓ OK" : "✕ NO";
+        showStatus(target.name + " : " + mark, color);
     }
 
     private void scanNextChannel(TvScan scan, boolean openFreshPage) {
@@ -2975,8 +2976,10 @@ public final class MainActivity extends Activity {
         String line = message.replace('\n', ' ');
         if (babySharkStatusLog.isEmpty() || !line.equals(babySharkStatusLog.get(babySharkStatusLog.size() - 1))) {
             babySharkStatusLog.add(line);
+            babySharkStatusColors.add(color);
             while (babySharkStatusLog.size() > 80) {
                 babySharkStatusLog.remove(0);
+                babySharkStatusColors.remove(0);
             }
         }
         refreshBabySharkStatusView();
@@ -2990,7 +2993,19 @@ public final class MainActivity extends Activity {
         if (babySharkStatusLog.isEmpty()) {
             babySharkStatusView.setText("Chưa chạy BabyShark.");
         } else {
-            babySharkStatusView.setText(TextUtils.join("\n", babySharkStatusLog));
+            SpannableStringBuilder text = new SpannableStringBuilder();
+            for (int index = 0; index < babySharkStatusLog.size(); index++) {
+                if (index > 0) {
+                    text.append('\n');
+                }
+                int start = text.length();
+                text.append(babySharkStatusLog.get(index));
+                int color = index < babySharkStatusColors.size()
+                    ? babySharkStatusColors.get(index) : MUTED;
+                text.setSpan(new ForegroundColorSpan(color), start, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            babySharkStatusView.setText(text);
         }
         if (babySharkStatusScroll != null) {
             babySharkStatusScroll.post(() -> babySharkStatusScroll.fullScroll(View.FOCUS_DOWN));
