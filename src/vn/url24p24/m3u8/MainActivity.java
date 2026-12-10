@@ -108,6 +108,8 @@ public final class MainActivity extends Activity {
     private static final int PLAY_ICON_COLOR = 0xffb98aff;
     private static final int SETTINGS_BUTTON_COLOR = 0xffc8a7ff;
     private static final String DEFAULT_BROWSER_URL = "https://tv360.vn/";
+    private static final String WEB_PREFS = "web_settings";
+    private static final String WEB_AUDIO_ENABLED = "web_audio_enabled";
     private static final Pattern CHROME_MAJOR_VERSION = Pattern.compile("Chrome/(\\d+)\\.");
     private static final String COMPACT_PLAYER_CSS =
         "#videojs-wrapper:not(:fullscreen, :fullscreen *) {"
@@ -236,6 +238,7 @@ public final class MainActivity extends Activity {
     private volatile long captureVersion;
     private AlertDialog resultPicker;
     private AlertDialog browserPopup;
+    private WebView browserPopupView;
     private boolean pageFailed;
     private boolean openedPage;
     private boolean activityResumed;
@@ -779,12 +782,17 @@ public final class MainActivity extends Activity {
         time.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(current));
         Button browserMode = action(desktopMode ? "Giao diện WEB: PC" : "Giao diện WEB: Mobile", false);
         updateBrowserModeSettingButton(browserMode);
+        Button audio = action(webAudioEnabled() ? "Âm thanh Web: Bật" : "Âm thanh Web: Tắt", false);
+        audio.setContentDescription(webAudioEnabled()
+            ? "Âm thanh Web đang bật, chạm để tắt"
+            : "Âm thanh Web đang tắt, chạm để bật");
         Button manual = action("Dò kênh thủ công", false);
         manual.setContentDescription("Chạy Dò kênh thủ công");
         Button token = action("Nhập token GitHub", false);
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
+        content.addView(audio, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(manual, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(token, new LinearLayout.LayoutParams(-1, dp(46)));
 
@@ -800,6 +808,14 @@ public final class MainActivity extends Activity {
             if (capturePage != null) {
                 openPage(capturePage);
             }
+        });
+        audio.setOnClickListener(view -> {
+            boolean enabled = !webAudioEnabled();
+            saveWebAudioEnabled(enabled);
+            audio.setText(enabled ? "Âm thanh Web: Bật" : "Âm thanh Web: Tắt");
+            audio.setContentDescription(enabled
+                ? "Âm thanh Web đang bật, chạm để tắt"
+                : "Âm thanh Web đang tắt, chạm để bật");
         });
         manual.setOnClickListener(view -> {
             dialog.dismiss();
@@ -1234,8 +1250,22 @@ public final class MainActivity extends Activity {
             ForLongReport.save(this, report);
             PlaylistMaintenance.savePreview(this, report.playlist, !report.sourceRevision.isEmpty());
             if (report.changes.isEmpty()) {
-                message = "URL m3u8 Scan hoàn tất: sửa được 0/" + report.failed + " kênh, chưa có gì để push.";
-                color = report.failed == 0 ? MINT : ALERT;
+                if (!manualRun) {
+                    String token = GitHubTokenStore.load(this);
+                    if (TextUtils.isEmpty(token)) {
+                        throw new IOException("Chưa có token GitHub đã lưu. Hãy nhập lại token trong URL m3u8 Scan.");
+                    }
+                    GitHubPlaylist.publishUndone(token, report);
+                    message = report.failed == 0
+                        ? "URL m3u8 Scan hoàn tất: tất cả kênh đều OK, đã làm mới undone.json."
+                        : "URL m3u8 Scan hoàn tất: sửa được 0/" + report.failed
+                            + " kênh, đã cập nhật undone.json.";
+                    color = MINT;
+                } else {
+                    message = "URL m3u8 Scan hoàn tất: sửa được 0/" + report.failed
+                        + " kênh, chưa có gì để push.";
+                    color = report.failed == 0 ? MINT : ALERT;
+                }
             } else if (manualRun) {
                 message = "Dò kênh hoàn tất: đã tìm được link thay thế cho " + report.changes.size()
                     + "/" + report.failed + " kênh. Hãy xem kết quả và Push thủ công nếu muốn.";
@@ -1266,6 +1296,8 @@ public final class MainActivity extends Activity {
                     babySharkResultButton.setText(resultColor == ALERT
                         ? "Xem kết quả vừa chạy (có lỗi)" : "Xem kết quả vừa chạy xong");
                 }
+                // The scan WebView is only a working surface; close it once the report is ready.
+                releaseBrowser();
                 finishBabyShark(result, resultColor);
             }
         });
@@ -1923,7 +1955,8 @@ public final class MainActivity extends Activity {
         content.addView(field, new FrameLayout.LayoutParams(-1, -2));
         AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("Push lên GitHub")
-            .setMessage("Cập nhật " + GitHubPlaylist.OUTPUT_FILE_NAME + " trên nhánh main của thanhthovn/iOSPremium. "
+            .setMessage("Cập nhật " + GitHubPlaylist.OUTPUT_FILE_NAME + " và " + GitHubPlaylist.UNDONE_FILE_NAME
+                + " trên nhánh main của thanhthovn/iOSPremium. "
                 + "Dùng token có quyền Contents: Read and write. Token được lưu mã hóa trên thiết bị sau khi xác nhận.")
             .setView(content)
             .setNegativeButton("Hủy", null)
@@ -2044,7 +2077,8 @@ public final class MainActivity extends Activity {
 
     private void uploadUpdatedPlaylist(String token, boolean fromSchoolFile, ForLongReport report) {
         setMaintenanceBusy(true);
-        String uploading = "Đang cập nhật " + GitHubPlaylist.OUTPUT_FILE_NAME + " trên nhánh main…";
+        String uploading = "Đang cập nhật " + GitHubPlaylist.OUTPUT_FILE_NAME + " và "
+            + GitHubPlaylist.UNDONE_FILE_NAME + " trên nhánh main…";
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(24), dp(12), dp(24), dp(20));
@@ -2488,6 +2522,36 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private boolean webAudioEnabled() {
+        return getSharedPreferences(WEB_PREFS, MODE_PRIVATE)
+            .getBoolean(WEB_AUDIO_ENABLED, true);
+    }
+
+    private void saveWebAudioEnabled(boolean enabled) {
+        getSharedPreferences(WEB_PREFS, MODE_PRIVATE)
+            .edit().putBoolean(WEB_AUDIO_ENABLED, enabled).apply();
+        applyWebAudioSetting(browser);
+        applyWebAudioSetting(browserPopupView);
+    }
+
+    private void applyWebAudioSetting(WebView webView) {
+        if (webView == null) {
+            return;
+        }
+        String muted = webAudioEnabled() ? "false" : "true";
+        String script = "(function(){"
+            + "const muted=" + muted + ";"
+            + "const apply=()=>document.querySelectorAll('audio,video').forEach(e=>{"
+            + "e.muted=muted;e.defaultMuted=muted;});"
+            + "apply();"
+            + "const key='__urlM3u8AudioObserver';"
+            + "if(window[key])window[key].disconnect();"
+            + "if(document.documentElement){const o=new MutationObserver(apply);"
+            + "o.observe(document.documentElement,{childList:true,subtree:true});window[key]=o;}"
+            + "})()";
+        webView.evaluateJavascript(script, null);
+    }
+
     private void configureBrowser(WebView webView) {
         configureWebSettings(webView, true);
 
@@ -2546,9 +2610,11 @@ public final class MainActivity extends Activity {
                 if (view == browser) {
                     view.evaluateJavascript(COMPACT_PLAYER_LAYOUT, null);
                 }
+                applyWebAudioSetting(view);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
+                applyWebAudioSetting(view);
                 if (view == browser && url.equals(capturePage)) {
                     showPageReady();
                 }
@@ -2640,6 +2706,7 @@ public final class MainActivity extends Activity {
 
     private void showBrowserPopup(WebView.WebViewTransport transport) {
         WebView popup = new WebView(this);
+        browserPopupView = popup;
         configureWebSettings(popup, false);
         FrameLayout content = new FrameLayout(this);
         content.addView(popup, new FrameLayout.LayoutParams(-1, -1));
@@ -2653,6 +2720,9 @@ public final class MainActivity extends Activity {
             if (browserPopup == dialog) {
                 browserPopup = null;
             }
+            if (browserPopupView == popup) {
+                browserPopupView = null;
+            }
             content.removeView(popup);
             popup.destroy();
         });
@@ -2662,6 +2732,7 @@ public final class MainActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                applyWebAudioSetting(view);
                 Uri page = Uri.parse(url);
                 if (isWebUrl(page)) {
                     int port = page.getPort();

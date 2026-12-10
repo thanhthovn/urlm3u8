@@ -20,17 +20,17 @@ Một số link livestream có thời hạn hoặc cần phiên đăng nhập c�
 
 1. Màn hình chính có nút tròn **ACTION** ở giữa để kiểm tra `TVThanhTho.m3u`; góc phải trên là nút **Cài đặt** để chọn thời gian, nhập token hoặc chạy **OverThinking** thủ công.
 2. App tự đọc balance, Tunning các kênh lỗi và cập nhật bản M3U.
-3. Với playlist `TVThanhTho.m3u`, app dùng token đã lưu để Push lên GitHub và báo kết quả. Khi cần, có thể mở lại bản M3U hoàn chỉnh từ báo cáo.
+3. Với playlist `TVThanhTho.m3u`, app dùng token đã lưu để Push đồng thời `TVThanhTho.m3u` và `undone.json` lên GitHub rồi báo kết quả. Nếu không có URL M3U mới, chu trình tự động vẫn cập nhật `undone.json` để danh sách lỗi không bị cũ. Khi cần, có thể mở lại bản M3U hoàn chỉnh từ báo cáo.
 
 ### URL m3u8 Scan tự động
 
-Nút **ACTION** ngang có cùng chiều rộng với nút xem kết quả, cao gấp đôi và giữ nền vàng, chữ đỏ, viền xanh lá. Khi lịch bật, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái để dừng. Nút **Cài đặt** mở bốn mục: **Chu trình Scan: Mỗi 1 phút/Mỗi 5 phút/Mỗi 15 phút/...** (mặc định 3 giờ), **Giao diện WEB: PC/Mobile**, **Dò kênh thủ công** và **Nhập token GitHub**. Trạng thái có viền và đồng hồ đếm ngược hiển thị trực tiếp trên màn hình chính. Kết thúc lượt, nút xem kết quả mở một cửa sổ gồm báo cáo ở trên và bản M3U đã thay thế ở dưới. **Dò kênh thủ công không yêu cầu token và không tự push**; sau khi xem kết quả, người dùng tự bấm Push lên GitHub nếu muốn. Token chỉ được yêu cầu khi chạy chu trình ACTION tự động hoặc khi người dùng mở mục Nhập token GitHub, rồi được lưu mã hóa trên thiết bị. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Lịch hoạt động khi app đang mở trên màn hình; khi đóng/mở lại app hoặc quay lại từ nền, app làm mới phiên dò và **chỉ khởi động lại đồng hồ đếm ngược, không tự chạy ngay**.
+Nút **ACTION** ngang có cùng chiều rộng với nút xem kết quả, cao gấp đôi và giữ nền vàng, chữ đỏ, viền xanh lá. Khi lịch bật, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái để dừng. Nút **Cài đặt** mở các mục **Chu trình Scan: Mỗi 1 phút/Mỗi 5 phút/Mỗi 15 phút/...** (mặc định 3 giờ), **Giao diện WEB: PC/Mobile**, **Âm thanh Web: Bật/Tắt**, **Dò kênh thủ công** và **Nhập token GitHub**. Trạng thái có viền và đồng hồ đếm ngược hiển thị trực tiếp trên màn hình chính. Kết thúc lượt, nút xem kết quả mở một cửa sổ gồm báo cáo ở trên và bản M3U đã thay thế ở dưới. **Dò kênh thủ công không yêu cầu token và không tự push**; sau khi xem kết quả, người dùng tự bấm Push lên GitHub nếu muốn. Token chỉ được yêu cầu khi chạy chu trình ACTION tự động hoặc khi người dùng mở mục Nhập token GitHub, rồi được lưu mã hóa trên thiết bị. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Lịch hoạt động khi app đang mở trên màn hình; khi đóng/mở lại app hoặc quay lại từ nền, app làm mới phiên dò và **chỉ khởi động lại đồng hồ đếm ngược, không tự chạy ngay**.
 
 Trong bản M3U xem trước, block của kênh đã thay link được tô xanh lá để dễ nhận biết.
 
 ### Nguồn GitHub
 
-- `TVThanhTho.m3u` được đọc và push tại repo [iOSPremium](https://github.com/thanhthovn/iOSPremium).
+- `TVThanhTho.m3u` và `undone.json` được đọc/push tại repo [iOSPremium](https://github.com/thanhthovn/iOSPremium). `undone.json` chứa thời gian push gần nhất theo giờ Việt Nam, tên múi giờ `Asia/Ho_Chi_Minh` và `UTC+07:00`, số lượng và danh sách kênh chưa sửa được; mỗi kênh có số thứ tự riêng trên một dòng.
 - `idkey.tsv`, script quét và workflow chạy hằng ngày nằm tại repo [urlm3u8](https://github.com/thanhthovn/urlm3u8). App đọc danh mục từ [idkey.tsv](https://raw.githubusercontent.com/thanhthovn/urlm3u8/main/idkey.tsv), nên cập nhật danh mục không làm thay đổi playlist ở iOSPremium.
 
 Bước **Tunning** dùng danh mục kênh [`idkey.tsv`](idkey.tsv) trong repo này. Workflow [**tunning url tv**](.github/workflows/update-idkey.yml) chạy [`scripts/update_idkey.py`](scripts/update_idkey.py) mỗi đêm để cập nhật danh mục từ TV360 và VTVgo. Playlist `TVThanhTho.m3u` vẫn nằm ở [iOSPremium](https://github.com/thanhthovn/iOSPremium).

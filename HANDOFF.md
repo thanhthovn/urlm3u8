@@ -8,9 +8,9 @@ Cập nhật ngày 10/12/2026.
 | --- | --- |
 | `work/m3u8-android` | Project đang phát triển. Mở thư mục này trong Android Studio để build APK có các thay đổi mới nhất. |
 | `urlm3u8-github` | Checkout chính để commit/push mã Android, `idkey.tsv`, script và workflow cập nhật danh mục. [Repo `urlm3u8`](https://github.com/thanhthovn/urlm3u8) |
-| `work/iospremium-idkey` | Checkout cũ để tham khảo dữ liệu. Hiện chỉ `TVThanhTho.m3u` còn được sử dụng ở repo `iOSPremium`; danh mục và workflow đã chuyển sang `urlm3u8`. [Repo playlist](https://github.com/thanhthovn/iOSPremium) |
+| `work/iospremium-idkey` | Checkout cũ để tham khảo dữ liệu. `TVThanhTho.m3u` và `undone.json` được sử dụng ở repo `iOSPremium`; danh mục và workflow đã chuyển sang `urlm3u8`. [Repo playlist](https://github.com/thanhthovn/iOSPremium) |
 
-Từ ngày 07/12/2026, danh mục `idkey.tsv`, script `scripts/update_idkey.py`, `scripts/vtvgo.py` và workflow `.github/workflows/update-idkey.yml` nằm trong repo `urlm3u8`. Chỉ `TVThanhTho.m3u` còn ở `iOSPremium`. APK build trước mốc này vẫn đọc `idkey.tsv` từ `iOSPremium` nên cần build lại.
+Từ ngày 07/12/2026, danh mục `idkey.tsv`, script `scripts/update_idkey.py`, `scripts/vtvgo.py` và workflow `.github/workflows/update-idkey.yml` nằm trong repo `urlm3u8`. `TVThanhTho.m3u` và báo cáo `undone.json` nằm ở `iOSPremium`. APK build trước mốc này vẫn đọc `idkey.tsv` từ `iOSPremium` nên cần build lại.
 
 App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 17, Android SDK Platform 35, Android Gradle Plugin 8.7.3 và Gradle Wrapper 8.9. App hỗ trợ từ Android 7.0 (API 24). Chủ dự án tự build APK trong Android Studio. Khi ký bản release, chọn keystore bằng đường dẫn tuyệt đối.
 
@@ -36,9 +36,10 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 - Không còn bảng riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút ngang **ACTION** và nút xem kết quả. Khi lịch bật hoặc chu trình đang chạy, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, chọn giao diện Web máy tính/Mobile, chạy **Dò kênh** thủ công và nhập/lưu token.
 - Nút thời gian có các lựa chọn **Mỗi 1 phút**, **Mỗi 5 phút**, **Mỗi 15 phút**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn xong bấm **ACTION** để bật lịch và chạy ngay lượt đầu. Có thể dừng lịch bằng STOP; màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
 - Nếu chưa có token, lần đầu bấm **ACTION** hoặc **Nhập token GitHub** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. **Dò kênh thủ công** không hỏi token và không tự push; sau khi dò xong, người dùng xem kết quả rồi tự bấm Push nếu muốn. Hộp nhập token có nút **Nhập school.txt** để chọn tệp token từ thiết bị, điền vào ô rồi bấm lưu. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình tự động; các lần sau không hỏi lại.
+- Menu **Cài đặt** có mục **Âm thanh Web: Bật/Tắt**. Lựa chọn được lưu trên thiết bị và áp dụng cho các thẻ audio/video trong WebView hiện tại cũng như các trang mở sau đó.
 - Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình. Khi quay lại sau khi tắt màn hình hoặc đóng/mở lại app, app làm mới WebView và phiên dò nhưng **không chạy ngay lập tức**; nếu lịch đang bật, đồng hồ được tính lại từ đầu tới lượt kế tiếp.
 - Khi lịch đã bật, nút tròn được ẩn và STOP nhỏ màu đỏ xuất hiện. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính.
-- Mỗi lượt tự động dùng `TVThanhTho.m3u`: **Dò kênh** kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên `thanhthovn/iOSPremium`. Nút **Xem kết quả vừa chạy xong** mở hai phần tách biệt: báo cáo ở trên và M3U đã thay thế ở dưới.
+- Mỗi lượt tự động dùng `TVThanhTho.m3u`: **Dò kênh** kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` và `undone.json` trên `thanhthovn/iOSPremium`. Nút **Xem kết quả vừa chạy xong** mở hai phần tách biệt: báo cáo ở trên và M3U đã thay thế ở dưới.
 - Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ dừng an toàn. Khi mở lại app, BabyShark xóa phiên dò dở và bắt đầu lại chu trình từ đầu nếu lịch vẫn bật; app không tiếp tục từ kênh đang dừng. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
 - Trong lúc Tunning, mỗi nguồn bắt đầu bằng dòng `Đang dò nguồn … · Đang kiểm tra`; sau đó hiện `Tên kênh : ✓ OK` màu xanh hoặc `Tên kênh : ✕ NO` màu đỏ. Dòng `Có link X/Y nguồn dò` chỉ xuất hiện sau khi toàn bộ nguồn đã hoàn tất.
 - Bản M3U sau khi cập nhật hiển thị trong khung có viền; toàn bộ block của kênh đã thay link (tên kênh và URL mới) được tô xanh lá. Danh sách link M3U8 thủ công không tự hiện lại sau chu trình.
@@ -52,8 +53,8 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 5. **Tunning nguồn**: thử `url360`, rồi `urlfpt`, `urlvtv`, `urllocal`, `urlhash`. Nguồn trống hoặc không phát được sẽ chuyển sang nguồn kế tiếp.
 6. **Ghi nhận**: mỗi nguồn có kết quả `✓ OK` hoặc `✕ NO`; tổng `Có link X/Y nguồn dò` chỉ ghi sau khi hết lượt dò.
 7. **Rewrite**: thay URL cho các kênh có replacement, giữ nguyên metadata M3U.
-8. **Push**: chu trình ACTION dùng token đã lưu để cập nhật `TVThanhTho.m3u` trên nhánh `main` của `iOSPremium`; Dò kênh thủ công chỉ hiện kết quả và chờ người dùng Push.
-9. **Kết thúc**: lưu báo cáo, ẩn các link thủ công và để nút **Xem kết quả vừa chạy xong** cho người dùng mở khi cần.
+8. **Push**: chu trình ACTION hoặc nút Push thủ công dùng token để cập nhật `TVThanhTho.m3u` và `undone.json` trên nhánh `main` của `iOSPremium`; nếu không có URL M3U mới, ACTION vẫn cập nhật `undone.json` để xóa danh sách lỗi cũ hoặc ghi các kênh chưa sửa. Dò kênh thủ công chỉ hiện kết quả và chờ người dùng Push.
+9. **Kết thúc**: lưu báo cáo, đóng WebView, ẩn các link thủ công và để nút **Xem kết quả vừa chạy xong** cho người dùng mở khi cần.
 
 ### Quy tắc hiển thị trạng thái
 
@@ -65,10 +66,11 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ## Push playlist và lưu token
 
-- Bản xem trước của `TVThanhTho.m3u` có nút **Push lên GitHub**. Nút này chỉ cập nhật `TVThanhTho.m3u` trên nhánh `main` của `thanhthovn/iOSPremium`; mã Android, `idkey.tsv`, script và workflow không bị ghi vào repo playlist. Dùng token có quyền **Contents: Read and write** cho `thanhthovn/iOSPremium`. Có thể nhập tay hoặc chọn `school.txt` chứa một dòng token.
+- Bản xem trước của `TVThanhTho.m3u` có nút **Push lên GitHub**. Nút này cập nhật đồng thời `TVThanhTho.m3u` và `undone.json` trên nhánh `main` của `thanhthovn/iOSPremium`; mã Android, `idkey.tsv`, script và workflow không bị ghi vào repo playlist. Dùng token có quyền **Contents: Read and write** cho `thanhthovn/iOSPremium`. Có thể nhập tay hoặc chọn `school.txt` chứa một dòng token.
+- `undone.json` ghi `last_push_at` ở đầu, theo định dạng `dd/MM/yyyy HH:mm:ss`, kèm `timezone: Asia/Ho_Chi_Minh (UTC+07:00)`, `undone_count` là số kênh chưa sửa và mảng `channels`; mỗi kênh nằm một dòng, có số thứ tự dạng `1. Tên kênh`.
 - Khi xác nhận, app lưu token dạng mã hóa AES-GCM bằng khóa trong Android Keystore để tự điền lần sau. Trong hộp Push hoặc hộp token BabyShark, nút **Nhập school.txt/Chọn school.txt** mở trình chọn tệp; token được đọc rồi điền vào ô để người dùng xác nhận. Nếu lần xác nhận gần nhất dùng `school.txt`, app ưu tiên đọc lại tệp và dùng token đã lưu khi tệp không đọc được. Token được che trong ô nhập.
 - Hộp tiến trình hiện lúc lưu token và cập nhật GitHub. Xong, app tự mở lại toàn bộ bản M3U và hiện kết quả ở phía trên. Bản M3U vẫn xem được khi push lỗi. Nếu bản nguồn trên GitHub đã thay đổi kể từ lúc tạo bản xem trước, app báo xung đột phiên bản. Chạy lại **OverThinking** để lấy bản hiện tại.
-- Đích cập nhật là `TVThanhTho.m3u` trên nhánh `main`. Giữ `school.txt`, token, keystore và `local.properties` trên thiết bị hoặc máy phát triển.
+- Đích cập nhật là `TVThanhTho.m3u` và `undone.json` trên nhánh `main`. Giữ `school.txt`, token, keystore và `local.properties` trên thiết bị hoặc máy phát triển.
 
 ### Dữ liệu riêng của app
 

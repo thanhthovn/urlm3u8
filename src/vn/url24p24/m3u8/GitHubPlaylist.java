@@ -2,6 +2,7 @@ package vn.url24p24.m3u8;
 
 import android.util.Base64;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -18,20 +19,25 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 
 final class GitHubPlaylist {
     static final String OUTPUT_FILE_NAME = PlaylistMaintenance.PLAYLIST_FILE_NAME;
+    static final String UNDONE_FILE_NAME = "undone.json";
     static final String CHANNEL_REFERENCE_FILE_NAME = "idkey.tsv";
     private static final int FILE_LIMIT = 1024 * 1024;
     private static final int API_RESPONSE_LIMIT = 2 * FILE_LIMIT;
     private static final String BRANCH = "main";
     // The channel catalog and daily scanner live with the Android project.
-    // Only TVThanhTho.m3u itself remains in iOSPremium.
+    // The playlist and the generated undone report remain in iOSPremium.
     private static final String CHANNEL_REFERENCE_URL = "https://raw.githubusercontent.com/thanhthovn/urlm3u8/"
         + BRANCH + "/" + CHANNEL_REFERENCE_FILE_NAME;
-    private static final String OUTPUT_API_URL = "https://api.github.com/repos/thanhthovn/iOSPremium/contents/"
-        + OUTPUT_FILE_NAME;
+    private static final String CONTENTS_API_BASE_URL = "https://api.github.com/repos/thanhthovn/iOSPremium/contents/";
+    private static final String OUTPUT_API_URL = CONTENTS_API_BASE_URL + OUTPUT_FILE_NAME;
+    private static final String UNDONE_API_URL = CONTENTS_API_BASE_URL + UNDONE_FILE_NAME;
 
     private GitHubPlaylist() {}
 
@@ -109,29 +115,71 @@ final class GitHubPlaylist {
             throw new IOException("Cần bản M3U có nội dung và không vượt quá 1 MB.");
         }
         String sha = requestOutput(authorization, null);
-        if (blobRevision(content).equals(sha)) {
-            return;
+        if (!blobRevision(content).equals(sha)) {
+            if (!report.sourceRevision.equals(sha)) {
+                throw new IOException("Tệp trên GitHub đã thay đổi. Hãy chạy lại OverThinking trước khi đẩy.");
+            }
+            byte[] body;
+            try {
+                JSONObject payload = new JSONObject()
+                    .put("message", "Update " + OUTPUT_FILE_NAME)
+                    .put("content", Base64.encodeToString(content, Base64.NO_WRAP))
+                    .put("branch", BRANCH)
+                    .put("sha", sha);
+                body = payload.toString().getBytes(StandardCharsets.UTF_8);
+            } catch (JSONException invalid) {
+                throw new IOException("Không tạo được nội dung tải lên GitHub.");
+            }
+            requestOutput(authorization, body);
         }
-        if (!report.sourceRevision.equals(sha)) {
-            throw new IOException("Tệp trên GitHub đã thay đổi. Hãy chạy lại OverThinking trước khi đẩy.");
-        }
-        byte[] body;
-        try {
-            JSONObject payload = new JSONObject()
-                .put("message", "Update " + OUTPUT_FILE_NAME)
-                .put("content", Base64.encodeToString(content, Base64.NO_WRAP))
-                .put("branch", BRANCH)
-                .put("sha", sha);
-            body = payload.toString().getBytes(StandardCharsets.UTF_8);
-        } catch (JSONException invalid) {
-            throw new IOException("Không tạo được nội dung tải lên GitHub.");
-        }
-        requestOutput(authorization, body);
+        publishUndone(authorization, report);
     }
 
     private static String requestOutput(String token, byte[] body) throws IOException {
+        return requestFile(token, OUTPUT_FILE_NAME, body);
+    }
+
+    private static String requestUndone(String token, byte[] body) throws IOException {
+        return requestFile(token, UNDONE_FILE_NAME, body);
+    }
+
+    static void publishUndone(String token, ForLongReport report) throws IOException {
+        byte[] content;
+        try {
+            JSONArray channels = new JSONArray();
+            for (int index = 0; index < report.skipped.size(); index++) {
+                channels.put((index + 1) + ". " + report.skipped.get(index));
+            }
+            SimpleDateFormat timestamp = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.ROOT);
+            timestamp.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
+            JSONObject state = new JSONObject()
+                .put("last_push_at", timestamp.format(new Date()))
+                .put("timezone", "Asia/Ho_Chi_Minh (UTC+07:00)")
+                .put("undone_count", report.skipped.size())
+                .put("channels", channels);
+            content = state.toString(2).getBytes(StandardCharsets.UTF_8);
+        } catch (JSONException invalid) {
+            throw new IOException("Không tạo được " + UNDONE_FILE_NAME + ".");
+        }
+        String sha = requestUndone(token, null);
+        try {
+            JSONObject payload = new JSONObject()
+                .put("message", "Update " + UNDONE_FILE_NAME)
+                .put("content", Base64.encodeToString(content, Base64.NO_WRAP))
+                .put("branch", BRANCH);
+            if (sha != null) {
+                payload.put("sha", sha);
+            }
+            requestUndone(token, payload.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (JSONException invalid) {
+            throw new IOException("Không tạo được nội dung tải lên " + UNDONE_FILE_NAME + ".");
+        }
+    }
+
+    private static String requestFile(String token, String fileName, byte[] body) throws IOException {
         boolean read = body == null;
-        URL url = new URL(OUTPUT_API_URL + (read ? "?ref=" + BRANCH : ""));
+        String apiUrl = UNDONE_FILE_NAME.equals(fileName) ? UNDONE_API_URL : OUTPUT_API_URL;
+        URL url = new URL(apiUrl + (read ? "?ref=" + BRANCH : ""));
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         int status;
         byte[] response = null;
@@ -173,7 +221,7 @@ final class GitHubPlaylist {
             return null;
         }
         if (status != HttpURLConnection.HTTP_OK) {
-            throw uploadError(status);
+            throw uploadError(status, fileName);
         }
         if (response == null) {
             throw new IOException("Phản hồi thông tin tệp từ GitHub vượt giới hạn.");
@@ -187,10 +235,14 @@ final class GitHubPlaylist {
         } catch (JSONException invalid) {
             // The response must identify the current file revision before replacing it.
         }
-        throw new IOException("Không xác định được phiên bản của " + OUTPUT_FILE_NAME + " trên GitHub.");
+        throw new IOException("Không xác định được phiên bản của " + fileName + " trên GitHub.");
     }
 
     private static IOException uploadError(int status) {
+        return uploadError(status, OUTPUT_FILE_NAME);
+    }
+
+    private static IOException uploadError(int status, String fileName) {
         if (status == HttpURLConnection.HTTP_UNAUTHORIZED) {
             return new IOException("Token GitHub không hợp lệ hoặc đã hết hạn.");
         }
@@ -200,7 +252,7 @@ final class GitHubPlaylist {
         if (status == HttpURLConnection.HTTP_CONFLICT) {
             return new IOException("Tệp trên GitHub vừa thay đổi. Hãy chạy lại OverThinking trước khi đẩy.");
         }
-        return new IOException("Không đẩy được " + OUTPUT_FILE_NAME + " lên GitHub (HTTP " + status + ").");
+        return new IOException("Không đẩy được " + fileName + " lên GitHub (HTTP " + status + ").");
     }
 
     private static byte[] readLimited(InputStream input, int limit) throws IOException {
