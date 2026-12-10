@@ -286,17 +286,17 @@ public final class MainActivity extends Activity {
         }
         babySharkScanHandled = true;
         if (scan.error != null || scan.cancelled) {
-            finishBabyShark("BabyShark không hoàn tất OverThinking: "
+            finishBabyShark("URL m3u8 Scan không hoàn tất Dò kênh: "
                 + (TextUtils.isEmpty(scan.error) ? "đã bị dừng." : scan.error), ALERT);
             return;
         }
-        appendBabySharkStatus("OverThinking hoàn tất: " + scan.passed + " OK, " + scan.failed
+        appendBabySharkStatus("Dò kênh hoàn tất: " + scan.passed + " OK, " + scan.failed
             + " kênh lỗi. Đang tải balance.json và idkey.tsv…", MUTED);
         maintenanceWorker.execute(() -> {
             try {
                 PlaylistMaintenance.Balance balance = PlaylistMaintenance.loadBalance(this);
                 if (balance.failures.isEmpty()) {
-                    finishBabyShark("BabyShark: tất cả kênh đều OK, không cần Tunning.", MINT);
+                    finishBabyShark("URL m3u8 Scan: tất cả kênh đều OK, không cần Tunning.", MINT);
                     return;
                 }
                 List<PlaylistMaintenance.Failure> failures = balance.failures;
@@ -310,13 +310,13 @@ public final class MainActivity extends Activity {
                         return;
                     }
                     if (repairScan.channels.isEmpty()) {
-                        finishBabyShark("BabyShark: không tìm được nguồn để Tunning.", ALERT);
+                        finishBabyShark("URL m3u8 Scan: không tìm được nguồn để Tunning.", ALERT);
                     } else {
                         startBaLongScan(repairScan);
                     }
                 });
             } catch (IOException error) {
-                finishBabyShark("BabyShark không đọc được dữ liệu Tunning: " + error.getMessage(), ALERT);
+                finishBabyShark("URL m3u8 Scan không đọc được dữ liệu Tunning: " + error.getMessage(), ALERT);
             }
         });
     };
@@ -660,7 +660,7 @@ public final class MainActivity extends Activity {
     }
 
     private void updateBrowserModeSettingButton(Button button) {
-        button.setText(desktopMode ? "Giao diện Web máy tính" : "Giao diện Mobile");
+        button.setText(desktopMode ? "Giao diện WEB: PC" : "Giao diện WEB: Mobile");
         button.setContentDescription(desktopMode
             ? "Đang dùng giao diện Web máy tính, chạm để chuyển sang Mobile"
             : "Đang dùng giao diện Mobile, chạm để chuyển sang Web máy tính");
@@ -734,7 +734,7 @@ public final class MainActivity extends Activity {
         content.addView(history, new LinearLayout.LayoutParams(-1, -2));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("OverThinking")
+            .setTitle("Dò kênh")
             .setView(content)
             .setNegativeButton("Hủy", null)
             .setPositiveButton("OK", null)
@@ -767,16 +767,16 @@ public final class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(18), dp(8), dp(18), dp(4));
-        TextView description = label("Cài đặt lịch BabyShark, token và chạy thủ công.", 13, MUTED);
+        TextView description = label("Cài đặt lịch URL m3u8 Scan, token và chạy Dò kênh thủ công.", 13, MUTED);
         description.setPadding(0, 0, 0, dp(8));
         content.addView(description, new LinearLayout.LayoutParams(-1, -2));
 
-        Button time = action(babySharkLabel(current), false);
-        time.setContentDescription("Cài thời gian BabyShark, " + babySharkLabel(current));
-        Button browserMode = action(desktopMode ? "Giao diện Web máy tính" : "Giao diện Mobile", false);
+        Button time = action("Chu trình Scan: " + babySharkLabel(current), false);
+        time.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(current));
+        Button browserMode = action(desktopMode ? "Giao diện WEB: PC" : "Giao diện WEB: Mobile", false);
         updateBrowserModeSettingButton(browserMode);
-        Button manual = action("OverThinking thủ công", false);
-        manual.setContentDescription("Chạy OverThinking thủ công");
+        Button manual = action("Dò kênh thủ công", false);
+        manual.setContentDescription("Chạy Dò kênh thủ công");
         Button token = action("Nhập token GitHub", false);
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
@@ -785,7 +785,7 @@ public final class MainActivity extends Activity {
         content.addView(token, new LinearLayout.LayoutParams(-1, dp(46)));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Cài đặt BabyShark")
+            .setTitle("Cài đặt URL m3u8 Scan")
             .setView(content)
             .setNegativeButton("Đóng", null)
             .create();
@@ -824,7 +824,7 @@ public final class MainActivity extends Activity {
         babySharkStopButton.setTextSize(11);
         babySharkStopButton.setTextColor(TEXT);
         babySharkStopButton.setBackground(rounded(Color.rgb(220, 55, 45), Color.rgb(255, 120, 105)));
-        babySharkStopButton.setContentDescription("STOP, dừng chu trình BabyShark");
+        babySharkStopButton.setContentDescription("STOP, dừng chu trình URL m3u8 Scan");
         LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(dp(76), dp(44));
         stopParams.leftMargin = dp(6);
         countdownRow.addView(babySharkStopButton, stopParams);
@@ -833,7 +833,7 @@ public final class MainActivity extends Activity {
         babySharkStatusScroll = new ScrollView(this);
         babySharkStatusScroll.setBackground(rounded(PANEL, BORDER));
         babySharkStatusScroll.setPadding(dp(12), dp(8), dp(12), dp(8));
-        babySharkStatusView = label("Chưa chạy BabyShark.", 12, MUTED);
+        babySharkStatusView = label("Chưa chạy URL m3u8 Scan.", 12, MUTED);
         babySharkStatusView.setTypeface(Typeface.MONOSPACE);
         babySharkStatusView.setTextIsSelectable(true);
         babySharkStatusScroll.addView(babySharkStatusView, new ScrollView.LayoutParams(-1, -2));
@@ -846,24 +846,21 @@ public final class MainActivity extends Activity {
         Button begin = babySharkBeginButton;
         begin.setTextSize(18);
         begin.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        begin.setTextColor(MOBILE_BUTTON_COLOR);
+        begin.setText("ACTION");
+        begin.setTextColor(Color.rgb(210, 45, 40));
         begin.setGravity(Gravity.CENTER);
         begin.setAllCaps(false);
-        GradientDrawable beginBackground = new GradientDrawable();
-        beginBackground.setShape(GradientDrawable.OVAL);
-        beginBackground.setColor(PANEL);
-        beginBackground.setStroke(dp(2), Color.rgb(235, 50, 45));
-        begin.setBackground(beginBackground);
-        begin.setContentDescription("BEGJN, bắt đầu chu trình BabyShark");
-        FrameLayout.LayoutParams beginParams = new FrameLayout.LayoutParams(dp(148), dp(148), Gravity.CENTER);
-        beginParams.topMargin = dp(12);
-        beginParams.bottomMargin = dp(12);
+        begin.setBackground(rounded(MOBILE_BUTTON_COLOR, Color.rgb(70, 180, 95)));
+        begin.setContentDescription("ACTION, bắt đầu chu trình URL m3u8 Scan");
+        FrameLayout.LayoutParams beginParams = new FrameLayout.LayoutParams(-1, dp(88), Gravity.CENTER);
+        beginParams.leftMargin = dp(3);
+        beginParams.rightMargin = dp(3);
         beginSlot.addView(begin, beginParams);
-        content.addView(beginSlot, new LinearLayout.LayoutParams(-1, dp(172)));
+        content.addView(beginSlot, new LinearLayout.LayoutParams(-1, dp(100)));
 
         babySharkResultButton = action("Xem kết quả vừa chạy xong", false);
         babySharkResultButton.setVisibility(View.GONE);
-        babySharkResultButton.setContentDescription("Xem kết quả BabyShark vừa chạy");
+        babySharkResultButton.setContentDescription("Xem kết quả URL m3u8 Scan vừa chạy");
         content.addView(babySharkResultButton, new LinearLayout.LayoutParams(-1, dp(44)));
 
         begin.setOnClickListener(view -> toggleBabySharkBegin());
@@ -878,7 +875,7 @@ public final class MainActivity extends Activity {
     private void toggleBabySharkBegin() {
         if (babySharkEnabled()) {
             saveBabySharkEnabled(false);
-            stopBabyShark("Đã dừng BabyShark.", MUTED);
+            stopBabyShark("Đã dừng URL m3u8 Scan.", MUTED);
         } else {
             beginBabySharkSchedule();
         }
@@ -887,7 +884,7 @@ public final class MainActivity extends Activity {
     private void beginBabySharkSchedule() {
         int interval = babySharkInterval();
         if (interval == BABY_SHARK_OFF) {
-            appendBabySharkStatus("Hãy chọn thời gian trước khi bấm BEGJN.", ALERT);
+            appendBabySharkStatus("Hãy chọn thời gian trước khi bấm ACTION.", ALERT);
             return;
         }
         if (!hasStoredGitHubToken()) {
@@ -905,7 +902,7 @@ public final class MainActivity extends Activity {
             askBabySharkToken(babySharkInterval(), true, false);
             return;
         }
-        appendBabySharkStatus("Bắt đầu OverThinking thủ công.", MINT);
+        appendBabySharkStatus("Bắt đầu Dò kênh thủ công.", MINT);
         runBabySharkNow(true);
     }
 
@@ -923,7 +920,7 @@ public final class MainActivity extends Activity {
         }
         final int[] selected = {checked};
         new AlertDialog.Builder(this)
-            .setTitle("Thời gian BabyShark")
+            .setTitle("Thời gian URL m3u8 Scan")
             .setSingleChoiceItems(choices, checked, (dialog, which) -> {
                 selected[0] = which;
                 int interval = which == 0 ? BABY_SHARK_OFF : which == 1 ? BABY_SHARK_ON_OPEN
@@ -932,11 +929,11 @@ public final class MainActivity extends Activity {
                 if (interval == BABY_SHARK_OFF) {
                     saveBabySharkEnabled(false);
                     if (babySharkRun) {
-                        stopBabyShark("Đã tắt BabyShark.", MUTED);
+            stopBabyShark("Đã tắt URL m3u8 Scan.", MUTED);
                     }
                 }
-                display.setText(babySharkLabel(interval));
-                display.setContentDescription("Cài thời gian BabyShark, " + babySharkLabel(interval));
+                display.setText("Chu trình Scan: " + babySharkLabel(interval));
+                display.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(interval));
                 if (!babySharkRun) {
                     scheduleBabySharkTick();
                 }
@@ -956,13 +953,23 @@ public final class MainActivity extends Activity {
         content.setPadding(dp(20), dp(8), dp(20), 0);
         content.addView(field, new FrameLayout.LayoutParams(-1, -2));
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Token cho BabyShark")
-            .setMessage("Nhập token GitHub có quyền Contents: Read and write. Token sẽ được lưu mã hóa trên thiết bị để BabyShark tự cập nhật TVThanhTho.m3u.")
+            .setTitle("Token cho URL m3u8 Scan")
+            .setMessage("Nhập token GitHub có quyền Contents: Read and write. Token sẽ được lưu mã hóa trên thiết bị để URL m3u8 Scan tự cập nhật TVThanhTho.m3u.")
             .setView(content)
             .setNegativeButton("Hủy", null)
+            .setNeutralButton("Nhập school.txt", null)
             .setPositiveButton(startAfterSave ? "Lưu và START" : "Lưu token", null)
             .create();
+        gitHubTokenField = field;
+        gitHubSchoolToken = null;
+        dialog.setOnDismissListener(ignored -> {
+            if (gitHubTokenField == field) {
+                gitHubTokenField = null;
+                gitHubSchoolToken = null;
+            }
+        });
         dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> chooseGitHubTokenFile());
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String token = field.getText().toString().trim();
             if (!token.matches("[!-~]+")) {
@@ -971,9 +978,10 @@ public final class MainActivity extends Activity {
             }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             field.setEnabled(false);
+            boolean fromSchoolFile = token.equals(gitHubSchoolToken);
             maintenanceWorker.execute(() -> {
                 try {
-                    GitHubTokenStore.save(this, token, false);
+                    GitHubTokenStore.save(this, token, fromSchoolFile);
                     runOnUiThread(() -> {
                         if (!isFinishing() && !isDestroyed()) {
                             dialog.dismiss();
@@ -982,7 +990,7 @@ public final class MainActivity extends Activity {
                                 saveBabySharkEnabled(true);
                             }
                             appendBabySharkStatus(startAfterSave
-                                ? "Đã lưu token. BabyShark bắt đầu chạy." : "Đã lưu token BabyShark.", MINT);
+                                ? "Đã lưu token. URL m3u8 Scan bắt đầu chạy." : "Đã lưu token URL m3u8 Scan.", MINT);
                             if (startAfterSave) {
                                 runBabySharkNow(true);
                             }
@@ -1038,24 +1046,26 @@ public final class MainActivity extends Activity {
         if (babySharkButton != null) {
             babySharkButton.setText("Cài đặt");
             babySharkButton.setContentDescription(babySharkEnabled()
-                ? "Cài đặt BabyShark, đang bật " + babySharkLabel(interval)
-                : "Mở cài đặt BabyShark");
+                ? "Cài đặt URL m3u8 Scan, đang bật " + babySharkLabel(interval)
+                : "Mở cài đặt URL m3u8 Scan");
         }
         if (babySharkBeginButton != null) {
-            boolean active = babySharkEnabled();
-            babySharkBeginButton.setText("BEGJN");
+            boolean active = babySharkEnabled() || babySharkRun;
+            babySharkBeginButton.setText("ACTION");
             babySharkBeginButton.setVisibility(active ? View.GONE : View.VISIBLE);
-            babySharkBeginButton.setContentDescription("BEGJN, bắt đầu chu trình BabyShark");
+            babySharkBeginButton.setContentDescription("ACTION, bắt đầu chu trình URL m3u8 Scan");
         }
         if (babySharkBeginSlot != null) {
-            babySharkBeginSlot.setVisibility(babySharkEnabled() ? View.GONE : View.VISIBLE);
+            babySharkBeginSlot.setVisibility(babySharkEnabled() || babySharkRun
+                ? View.GONE : View.VISIBLE);
         }
         if (babySharkStopButton != null) {
-            babySharkStopButton.setVisibility(babySharkEnabled() ? View.VISIBLE : View.GONE);
+            babySharkStopButton.setVisibility(babySharkEnabled() || babySharkRun
+                ? View.VISIBLE : View.GONE);
         }
         if (babySharkTimeButton != null) {
-            babySharkTimeButton.setText(babySharkLabel(interval));
-            babySharkTimeButton.setContentDescription("Cài thời gian BabyShark, "
+            babySharkTimeButton.setText("Chu trình Scan: " + babySharkLabel(interval));
+            babySharkTimeButton.setContentDescription("Cài Chu trình Scan, "
                 + babySharkLabel(interval));
         }
     }
@@ -1099,21 +1109,31 @@ public final class MainActivity extends Activity {
             updatedM3uDialog.dismiss();
             updatedM3uDialog = null;
         }
+        babySharkStatusLog.clear();
+        babySharkStatusColors.clear();
+        lastBabySharkReport = null;
+        lastBabySharkResult = null;
+        lastBabySharkResultColor = MUTED;
+        if (babySharkResultButton != null) {
+            babySharkResultButton.setVisibility(View.GONE);
+        }
+        refreshBabySharkStatusView();
         handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
         babySharkNextRunAt = 0;
         updateBabySharkCountdown();
         babySharkRun = true;
+        updateBabySharkButton();
         hideManualResultsAfterBabyShark = babySharkEnabled() || !userRequested;
         updateManualResultsVisibility();
         babySharkScanHandled = false;
         updateBabySharkCountdown();
         setMaintenanceBusy(true);
-        showStatus("BabyShark đang OverThinking TVThanhTho.m3u…", MUTED);
+            showStatus("URL m3u8 Scan đang Dò kênh TVThanhTho.m3u…", MUTED);
         M3uCheckService.Scan scan = M3uCheckService.startOverThinking(this, PlaylistMaintenance.SOURCE_URL);
         babySharkScanId = scan == null ? 0 : scan.id;
         if (babySharkScanId == 0) {
-            finishBabyShark("Không bắt đầu được OverThinking.", ALERT);
+            finishBabyShark("Không bắt đầu được Dò kênh.", ALERT);
         } else if (!scan.running) {
             babySharkScanObserver.run();
         }
@@ -1126,6 +1146,7 @@ public final class MainActivity extends Activity {
         }
         appendBabySharkStatus(message, color);
         babySharkRun = false;
+        updateBabySharkButton();
         if (resultsPanel != null) {
             resultsPanel.setVisibility(View.GONE);
         }
@@ -1164,7 +1185,7 @@ public final class MainActivity extends Activity {
         }
         updateBabySharkPanelVisibility();
         if (babySharkRun) {
-            babySharkCountdownView.setText("Đang chạy chu trình BabyShark…");
+            babySharkCountdownView.setText("Đang chạy chu trình URL m3u8 Scan…");
             return;
         }
         int interval = babySharkInterval();
@@ -1186,8 +1207,7 @@ public final class MainActivity extends Activity {
     }
 
     private void updateBabySharkPanelVisibility() {
-        boolean hasActivity = babySharkRun || babySharkEnabled()
-            || !babySharkStatusLog.isEmpty() || lastBabySharkReport != null;
+        boolean hasActivity = babySharkRun || babySharkEnabled();
         if (babySharkCountdownView != null) {
             babySharkCountdownView.setVisibility(hasActivity ? View.VISIBLE : View.GONE);
         }
@@ -1206,20 +1226,20 @@ public final class MainActivity extends Activity {
             ForLongReport.save(this, report);
             PlaylistMaintenance.savePreview(this, report.playlist, !report.sourceRevision.isEmpty());
             if (report.changes.isEmpty()) {
-                message = "BabyShark hoàn tất: sửa được 0/" + report.failed + " kênh, chưa có gì để push.";
+                message = "URL m3u8 Scan hoàn tất: sửa được 0/" + report.failed + " kênh, chưa có gì để push.";
                 color = report.failed == 0 ? MINT : ALERT;
             } else {
                 String token = GitHubTokenStore.load(this);
                 if (TextUtils.isEmpty(token)) {
-                    throw new IOException("Chưa có token GitHub đã lưu. Hãy nhập lại token trong BabyShark.");
+                    throw new IOException("Chưa có token GitHub đã lưu. Hãy nhập lại token trong URL m3u8 Scan.");
                 }
                 GitHubPlaylist.publish(token, report);
-                message = "BabyShark hoàn tất: đã sửa " + report.changes.size() + "/" + report.failed
+                message = "URL m3u8 Scan hoàn tất: đã sửa " + report.changes.size() + "/" + report.failed
                     + " kênh và cập nhật GitHub.";
                 color = MINT;
             }
         } catch (IOException error) {
-            message = "BabyShark lỗi: " + (TextUtils.isEmpty(error.getMessage()) ? "không cập nhật được GitHub." : error.getMessage());
+            message = "URL m3u8 Scan lỗi: " + (TextUtils.isEmpty(error.getMessage()) ? "không cập nhật được GitHub." : error.getMessage());
             color = ALERT;
         }
         String result = message;
@@ -1241,7 +1261,7 @@ public final class MainActivity extends Activity {
 
     private void showLastBabySharkResult() {
         if (lastBabySharkReport == null) {
-            appendBabySharkStatus("Chưa có kết quả BabyShark.", MUTED);
+            appendBabySharkStatus("Chưa có kết quả URL m3u8 Scan.", MUTED);
             return;
         }
         showUpdatedM3u(lastBabySharkReport, lastBabySharkResult, lastBabySharkResultColor);
@@ -1260,7 +1280,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (scan.cancelled) {
-            showStatus("Đã dừng OverThinking.", MUTED);
+            showStatus("Đã dừng Dò kênh.", MUTED);
             return;
         }
         openStoredCheckReport(null);
@@ -1319,7 +1339,7 @@ public final class MainActivity extends Activity {
             content.addView(reportChannelList(names), new LinearLayout.LayoutParams(-1, -2));
         }
         AlertDialog report = new AlertDialog.Builder(this)
-            .setTitle(inputDialog == null ? "Báo cáo OverThinking" : "Kết quả kiểm tra trước đó")
+            .setTitle(inputDialog == null ? "Báo cáo Dò kênh" : "Kết quả kiểm tra trước đó")
             .setView(content)
             .setNegativeButton("Đóng", null)
             .setPositiveButton("Tunning", null)
@@ -1642,6 +1662,39 @@ public final class MainActivity extends Activity {
         apply.setOnClickListener(view -> applyTunningResults(dialog, report));
     }
 
+    private LinearLayout buildTunningSummary(ForLongReport report) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        box.setBackground(rounded(PANEL, BORDER));
+        TextView title = label("Báo cáo lần chạy", 15, TEXT);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        box.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout totals = addReportTotals(box);
+        addReportTotal(totals, "Kênh lỗi", report.failed, TEXT);
+        addReportTotal(totals, "✓ Sửa được", report.changes.size(), MINT);
+        addReportTotal(totals, "✕ Chưa sửa", report.skipped.size(), ALERT);
+        if (!report.changes.isEmpty()) {
+            TextView heading = label("Kênh đã sửa", 13, MINT);
+            heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            heading.setPadding(0, dp(8), 0, dp(3));
+            box.addView(heading);
+            for (PlaylistMaintenance.Change change : report.changes) {
+                box.addView(label("✓ " + change.name, 13, MINT));
+            }
+        }
+        if (!report.skipped.isEmpty()) {
+            TextView heading = label("Kênh chưa sửa", 13, ALERT);
+            heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            heading.setPadding(0, dp(8), 0, dp(3));
+            box.addView(heading);
+            for (String name : report.skipped) {
+                box.addView(label("✕ " + name, 13, ALERT));
+            }
+        }
+        return box;
+    }
+
     private static CharSequence styledReportLabel(String label, String detail, int color) {
         SpannableString text = new SpannableString(label + detail);
         text.setSpan(new ForegroundColorSpan(color), 0, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -1725,21 +1778,33 @@ public final class MainActivity extends Activity {
     private void showUpdatedM3u(ForLongReport report, String pushResult, int resultColor) {
         boolean githubSource = !report.sourceRevision.isEmpty();
         String fileName = PlaylistMaintenance.previewFileName(githubSource);
-        boolean canRetryPush = githubSource && (pushResult == null || resultColor == ALERT);
+        boolean canRetryPush = !report.changes.isEmpty() && githubSource
+            && (pushResult == null || resultColor == ALERT);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(14), 0, dp(14), dp(10));
-        ScrollView playlistScroll = new ScrollView(this);
-        playlistScroll.setBackground(rounded(PANEL, BORDER));
-        TextView playlistText = label("", 11, TEXT);
-        playlistText.setTypeface(Typeface.MONOSPACE);
-        playlistText.setTextIsSelectable(true);
-        playlistText.setGravity(Gravity.TOP | Gravity.START);
-        playlistText.setPadding(dp(12), dp(12), dp(12), dp(12));
-        playlistText.setText(colorChangedM3uEntries(report.playlist, report.changes));
-        playlistScroll.addView(playlistText, new ScrollView.LayoutParams(-1, -2));
-        content.addView(playlistScroll, new LinearLayout.LayoutParams(-1,
-            (int) (getResources().getDisplayMetrics().heightPixels * 0.62f)));
+        ScrollView reportScroll = new ScrollView(this);
+        reportScroll.setBackgroundColor(Color.TRANSPARENT);
+        reportScroll.addView(buildTunningSummary(report), new ScrollView.LayoutParams(-1, -2));
+        content.addView(reportScroll, new LinearLayout.LayoutParams(-1,
+            (int) (getResources().getDisplayMetrics().heightPixels * 0.28f)));
+        if (!report.changes.isEmpty()) {
+            TextView m3uTitle = label("M3U đã thay thế", 14, TEXT);
+            m3uTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            m3uTitle.setPadding(0, dp(10), 0, dp(5));
+            content.addView(m3uTitle, new LinearLayout.LayoutParams(-1, -2));
+            ScrollView playlistScroll = new ScrollView(this);
+            playlistScroll.setBackground(rounded(PANEL, BORDER));
+            TextView playlistText = label("", 11, TEXT);
+            playlistText.setTypeface(Typeface.MONOSPACE);
+            playlistText.setTextIsSelectable(true);
+            playlistText.setGravity(Gravity.TOP | Gravity.START);
+            playlistText.setPadding(dp(12), dp(12), dp(12), dp(12));
+            playlistText.setText(colorChangedM3uEntries(report.playlist, report.changes));
+            playlistScroll.addView(playlistText, new ScrollView.LayoutParams(-1, -2));
+            content.addView(playlistScroll, new LinearLayout.LayoutParams(-1,
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.42f)));
+        }
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
             .setTitle(fileName)
             .setView(content)
@@ -2033,7 +2098,7 @@ public final class MainActivity extends Activity {
                 String detail = TextUtils.isEmpty(message) ? "Không hoàn tất được thao tác." : message;
                 showStatus(detail, ALERT);
                 new AlertDialog.Builder(this)
-                    .setTitle("OverThinking")
+                    .setTitle("Dò kênh")
                     .setMessage(detail)
                     .setPositiveButton("Đóng", null)
                     .show();
@@ -2991,7 +3056,7 @@ public final class MainActivity extends Activity {
         }
         updateBabySharkPanelVisibility();
         if (babySharkStatusLog.isEmpty()) {
-            babySharkStatusView.setText("Chưa chạy BabyShark.");
+            babySharkStatusView.setText("Chưa chạy URL m3u8 Scan.");
         } else {
             SpannableStringBuilder text = new SpannableStringBuilder();
             for (int index = 0; index < babySharkStatusLog.size(); index++) {
@@ -3110,12 +3175,28 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         activityResumed = false;
+        boolean resetBabySharkOnResume = babySharkRun || babySharkEnabled();
         handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
         if (babySharkRun) {
-            stopBabyShark("BabyShark tạm dừng khi ứng dụng rời màn hình.", MUTED);
+            stopBabyShark("URL m3u8 Scan tạm dừng khi ứng dụng rời màn hình.", MUTED);
         } else {
             stopAutoScan("Đã dừng dò kênh.", MUTED);
+        }
+        if (resetBabySharkOnResume) {
+            babySharkSessionStarted = false;
+            releaseBrowser();
+            channelResults.clear();
+            resultItems.clear();
+            if (resultsAdapter != null) {
+                resultsAdapter.notifyDataSetChanged();
+            }
+            if (resultsPanel != null) {
+                resultsPanel.setVisibility(View.GONE);
+            }
+            babySharkStatusLog.clear();
+            babySharkStatusColors.clear();
+            refreshBabySharkStatusView();
         }
         super.onPause();
     }
