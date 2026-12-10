@@ -146,11 +146,15 @@ final class GitHubPlaylist {
     static void publishUndone(String token, ForLongReport report) throws IOException {
         byte[] content;
         try {
-            JSONArray channels = new JSONArray();
+            JSONArray channelsIn = new JSONArray();
+            JSONArray channelsOut = new JSONArray();
             for (int index = 0; index < report.skipped.size(); index++) {
                 int order = index < report.skippedOrders.size() ? report.skippedOrders.get(index) : -1;
-                String number = order > 0 ? Integer.toString(order) : "?";
-                channels.put(number + ". " + report.skipped.get(index));
+                if (order > 0) {
+                    channelsIn.put(order + ". " + report.skipped.get(index));
+                } else {
+                    channelsOut.put(report.skipped.get(index));
+                }
             }
             SimpleDateFormat timestamp = new SimpleDateFormat("dd/MM/yyyy '·' HH:mm:ss", Locale.ROOT);
             timestamp.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
@@ -158,7 +162,8 @@ final class GitHubPlaylist {
                 .put("last_push_at", timestamp.format(new Date()))
                 .put("timezone", "Asia/Ho_Chi_Minh (UTC+07:00)")
                 .put("undone_count", report.skipped.size())
-                .put("channels", channels);
+                .put("channels-in", channelsIn)
+                .put("channels-out", channelsOut);
             content = state.toString(2).getBytes(StandardCharsets.UTF_8);
         } catch (JSONException invalid) {
             throw new IOException("Không tạo được " + UNDONE_FILE_NAME + ".");
