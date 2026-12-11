@@ -49,7 +49,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 1. **Tải playlist**: lấy `TVThanhTho.m3u` từ raw GitHub của `iOSPremium`.
 2. **Dò kênh**: đọc tên kênh, `tvg-id` và URL hiện tại; thử phát từng kênh; lưu kênh lỗi vào `balance.json`.
 3. **Đọc danh mục**: tải `idkey.tsv` từ raw GitHub của repo `urlm3u8`.
-4. **Đối chiếu**: ưu tiên `tvg-id`, sau đó mới dùng tên kênh đã chuẩn hóa. Không thay đổi tên trong playlist gốc.
+4. **Đối chiếu**: ưu tiên `tvg-id`, sau đó mới dùng tên kênh đã chuẩn hóa. Tên có nhiều phần ngăn bằng dấu `|` cũng được tách để nhận diện bí danh, ví dụ `On Golf | VTVcab 23` được đối chiếu với mục `VTVcab 23 - Golf Channel`/key `ongolf`. Không thay đổi tên trong playlist gốc.
 5. **Tunning nguồn**: thử `url360`, rồi `urlfpt`, `urlvtv`, `urllocal`, `urlhash`. Nguồn trống hoặc không phát được sẽ chuyển sang nguồn kế tiếp.
 6. **Ghi nhận**: mỗi nguồn có kết quả `✓ OK` hoặc `✕ NO`; tổng `Có link X/Y nguồn dò` chỉ ghi sau khi hết lượt dò.
 7. **Rewrite**: thay URL cho các kênh có replacement, giữ nguyên metadata M3U.

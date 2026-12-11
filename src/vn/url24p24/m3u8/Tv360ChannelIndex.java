@@ -152,6 +152,28 @@ final class Tv360ChannelIndex {
     }
 
     private String lookup(String key) {
+        String direct = lookupSimple(key);
+        if (direct != null) {
+            return direct;
+        }
+        // Playlist labels sometimes combine an alias and the catalog title,
+        // for example "On Golf | VTVcab 23". If exactly one part resolves,
+        // treat the whole label as that same channel without changing its name.
+        String match = null;
+        for (String part : key.split("\\s*[|]+\\s*")) {
+            String candidate = lookupSimple(part.trim());
+            if (candidate == null) {
+                continue;
+            }
+            if (match != null && !match.equals(candidate)) {
+                return null;
+            }
+            match = candidate;
+        }
+        return match;
+    }
+
+    private String lookupSimple(String key) {
         return pages.containsKey(key) ? key : aliases.get(compact(key));
     }
 
