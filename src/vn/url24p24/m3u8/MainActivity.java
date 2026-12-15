@@ -35,6 +35,7 @@ import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -103,6 +104,8 @@ public final class MainActivity extends Activity {
     private static final int COMPACT_BROWSER_HEIGHT = 96;
     private static final int RESULT_ROW_HEIGHT = 46;
     private static final int RESULT_ROW_GAP = 2;
+    private static final int RESULT_HANDLE_HEIGHT = 22;
+    private static final int RESULT_HANDLE_WIDTH = 48;
     private static final int RESULT_ACTIONS_WIDTH = 48;
     private static final int MOBILE_BUTTON_COLOR = 0xffffd34e;
     private static final int DESKTOP_BUTTON_COLOR = 0xffff9348;
@@ -230,8 +233,13 @@ public final class MainActivity extends Activity {
     private TextView blankBrowser;
     private TextView status;
     private LinearLayout resultsPanel;
+    private FrameLayout resultsHandleSlot;
     private ListView resultsList;
     private ResultsAdapter resultsAdapter;
+    private int resultsPanelHeight;
+    private float resultsDragStartY;
+    private int resultsDragStartHeight;
+    private boolean resultsDragging;
     private ProgressBar progress;
     private EditText address;
     private boolean desktopMode = true;
@@ -657,9 +665,15 @@ public final class MainActivity extends Activity {
 
         resultsPanel = new LinearLayout(this) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                if (resultsPanelHeight > 0) {
+                    super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(
+                        resultsPanelHeight, MeasureSpec.EXACTLY));
+                    return;
+                }
                 int rows = Math.min(resultItems.size(), MAX_VISIBLE_RESULT_ROWS);
                 int gap = dp(RESULT_ROW_GAP);
                 int rowHeight = dp(RESULT_ROW_HEIGHT);
+                int handleHeight = dp(RESULT_HANDLE_HEIGHT);
                 int padding = getPaddingTop() + getPaddingBottom();
                 if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
                     // The weighted browser is measured last, so this spec also covers the controls and status.
@@ -670,7 +684,7 @@ public final class MainActivity extends Activity {
                     int roomForRows = Math.max(0, space - browserHeight - padding);
                     rows = Math.min(rows, (roomForRows + gap) / (rowHeight + gap));
                 }
-                int height = rows == 0 ? 0 : padding + rows * rowHeight + (rows - 1) * gap;
+                int height = rows == 0 ? 0 : padding + handleHeight + rows * rowHeight + (rows - 1) * gap;
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
             }
         };
@@ -678,6 +692,16 @@ public final class MainActivity extends Activity {
         resultsPanel.setVisibility(View.GONE);
         resultsPanel.setPadding(dp(12), 0, dp(12), dp(5));
         screen.addView(resultsPanel, new LinearLayout.LayoutParams(-1, -2));
+
+        resultsHandleSlot = new FrameLayout(this);
+        resultsHandleSlot.setContentDescription("Kéo để thu gọn hoặc mở rộng danh sách link M3U8");
+        View resultsHandle = new View(this);
+        resultsHandle.setBackground(rounded(MUTED, MUTED));
+        FrameLayout.LayoutParams handleParams = new FrameLayout.LayoutParams(
+            dp(RESULT_HANDLE_WIDTH), dp(3), Gravity.CENTER);
+        resultsHandleSlot.addView(resultsHandle, handleParams);
+        resultsHandleSlot.setOnTouchListener(this::onResultsHandleTouch);
+        resultsPanel.addView(resultsHandleSlot, new LinearLayout.LayoutParams(-1, dp(RESULT_HANDLE_HEIGHT)));
 
         resultsList = new ListView(this);
         resultsList.setDivider(new ColorDrawable(BACKGROUND));
@@ -689,6 +713,56 @@ public final class MainActivity extends Activity {
 
         screen.setFocusableInTouchMode(true);
         screen.requestFocus();
+    }
+
+    private boolean onResultsHandleTouch(View view, MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                resultsDragStartY = event.getRawY();
+                resultsDragStartHeight = resultsPanel.getHeight();
+                resultsDragging = false;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                float distance = resultsDragStartY - event.getRawY();
+                if (!resultsDragging && Math.abs(distance) < dp(6)) {
+                    return true;
+                }
+                resultsDragging = true;
+                setResultsPanelHeight(resultsDragStartHeight + Math.round(distance));
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (!resultsDragging && event.getActionMasked() == MotionEvent.ACTION_UP) {
+                    int minimum = minimumResultsPanelHeight();
+                    int maximum = maximumResultsPanelHeight();
+                    setResultsPanelHeight(resultsPanel.getHeight() <= minimum + dp(8) ? maximum : minimum);
+                }
+                resultsDragging = false;
+                view.performClick();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void setResultsPanelHeight(int height) {
+        int minimum = minimumResultsPanelHeight();
+        int maximum = Math.max(minimum, maximumResultsPanelHeight());
+        resultsPanelHeight = Math.max(minimum, Math.min(height, maximum));
+        resultsPanel.requestLayout();
+    }
+
+    private int minimumResultsPanelHeight() {
+        return dp(RESULT_HANDLE_HEIGHT + RESULT_ROW_HEIGHT + 5);
+    }
+
+    private int maximumResultsPanelHeight() {
+        if (screen == null || screen.getHeight() <= 0) {
+            return dp(RESULT_HANDLE_HEIGHT + RESULT_ROW_HEIGHT * MAX_VISIBLE_RESULT_ROWS + 5
+                + RESULT_ROW_GAP * (MAX_VISIBLE_RESULT_ROWS - 1));
+        }
+        int reserved = dp(COMPACT_BROWSER_HEIGHT);
+        return Math.max(minimumResultsPanelHeight(), screen.getHeight() * 2 / 3 - reserved);
     }
 
     private Button addToolbarAction(LinearLayout bar, String text, Runnable onClick) {

@@ -94,7 +94,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 ## Trình duyệt tích hợp
 
 - App điền URL mặc định nhưng chỉ mở trang khi người dùng bấm **OK**. Mục **Yêu cầu trang web cho máy tính** trong menu **Cài đặt** bật/tắt layout desktop tương tự “Request Desktop Website” của Safari; khi bật sẽ dùng viewport rộng và User-Agent desktop đã chọn. Trang có thể vẫn nhận ra Android WebView, giới hạn phát theo nền tảng hoặc yêu cầu DRM.
-- Danh sách M3U8 sát đáy hiện tối đa 5 link cùng lúc và cuộn khi có thêm kết quả. Chạm URL để chép toàn bộ link, hoặc nhấn giữ rồi chọn **Sao chép URL**. Nút **▶** màu tím mở link bằng trình duyệt mặc định. Chất lượng hiện khi app xác định được.
+- Danh sách M3U8 sát đáy hiện tối đa 5 link cùng lúc và cuộn khi có thêm kết quả. Thanh gạch ngang ở mép trên danh sách có thể kéo lên/xuống để mở rộng hoặc thu gọn bảng; chạm thanh để chuyển nhanh giữa hai mức. Chạm URL để chép toàn bộ link, hoặc nhấn giữ rồi chọn **Sao chép URL**. Nút **▶** màu tím mở link bằng trình duyệt mặc định. Chất lượng hiện khi app xác định được.
 - M3U8 có token có thể hết hạn. Nếu token có trường `exp`, đổi giá trị Unix này sang giờ Việt Nam để đọc mốc hết hạn. Việc kiểm tra link có phát được dựa trên phản hồi thực tế của máy chủ. Giữ URL có token trong phạm vi cần dùng khi chia sẻ log.
 - Lượt kiểm tra M3U chạy bằng foreground service. **Tunning** sử dụng WebView và dừng khi màn hình chính tạm dừng. Việc web tiếp tục phát lúc khóa màn hình phụ thuộc thiết bị và trang. Bấm tên app ở góc trái để đóng ứng dụng. Danh sách kết quả thủ công tối đa 5 dòng và bị ẩn trong/sau chu trình URL m3u8 Scan cho đến khi người dùng lấy link thủ công mới.
 
