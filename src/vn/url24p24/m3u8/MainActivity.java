@@ -931,9 +931,6 @@ public final class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(18), dp(8), dp(18), dp(4));
-        TextView description = label("Cài đặt lịch URL m3u8 Scan, giao diện Web, âm thanh và token.", 13, MUTED);
-        description.setPadding(0, 0, 0, dp(8));
-        content.addView(description, new LinearLayout.LayoutParams(-1, -2));
 
         Button time = action("Chu trình Scan: " + babySharkLabel(current), false);
         time.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(current));
