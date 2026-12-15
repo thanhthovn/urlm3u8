@@ -1088,11 +1088,10 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, "Không thể đổi thời gian khi chu trình đang chạy.", Toast.LENGTH_SHORT).show();
             return;
         }
-        String[] choices = {"Mỗi 1 phút", "Mỗi 5 phút", "Mỗi 15 phút", "Mỗi 1 giờ",
-            "Mỗi 2 giờ", "Mỗi 3 giờ", "Mỗi 6 giờ", "Mỗi 9 giờ", "Mỗi 12 giờ"};
+        String[] choices = {"Mỗi 5 phút", "Mỗi 1 giờ", "Mỗi 3 giờ", "Mỗi 6 giờ", "Mỗi 12 giờ"};
         int current = babySharkInterval();
-        int checked = 5;
-        int[] minutes = {1, 5, 15, 60, 120, 180, 360, 540, 720};
+        int checked = 2;
+        int[] minutes = {5, 60, 180, 360, 720};
         for (int index = 0; index < minutes.length; index++) {
             if (current == minutes[index]) {
                 checked = index;
@@ -1198,7 +1197,13 @@ public final class MainActivity extends Activity {
     }
 
     private int babySharkInterval() {
-        return babySharkPreferences().getInt(BABY_SHARK_INTERVAL, BABY_SHARK_DEFAULT_INTERVAL);
+        int interval = babySharkPreferences().getInt(BABY_SHARK_INTERVAL, BABY_SHARK_DEFAULT_INTERVAL);
+        for (int allowed : new int[] {5, 60, 180, 360, 720}) {
+            if (interval == allowed) {
+                return interval;
+            }
+        }
+        return BABY_SHARK_DEFAULT_INTERVAL;
     }
 
     private void saveBabySharkInterval(int interval) {
