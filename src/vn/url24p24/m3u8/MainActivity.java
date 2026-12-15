@@ -931,7 +931,7 @@ public final class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(18), dp(8), dp(18), dp(4));
-        TextView description = label("Cài đặt lịch URL m3u8 Scan, token và chạy Dò kênh thủ công.", 13, MUTED);
+        TextView description = label("Cài đặt lịch URL m3u8 Scan, giao diện Web, âm thanh và token.", 13, MUTED);
         description.setPadding(0, 0, 0, dp(8));
         content.addView(description, new LinearLayout.LayoutParams(-1, -2));
 
@@ -949,15 +949,12 @@ public final class MainActivity extends Activity {
         audio.setContentDescription(webAudioEnabled()
             ? "Âm thanh Web đang bật, chạm để tắt"
             : "Âm thanh Web đang tắt, chạm để bật");
-        Button manual = action("Dò kênh thủ công", false);
-        manual.setContentDescription("Chạy Dò kênh thủ công");
         Button token = action("Nhập token GitHub", false);
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(userAgent, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(audio, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(manual, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(token, new LinearLayout.LayoutParams(-1, dp(46)));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -981,10 +978,6 @@ public final class MainActivity extends Activity {
             audio.setContentDescription(enabled
                 ? "Âm thanh Web đang bật, chạm để tắt"
                 : "Âm thanh Web đang tắt, chạm để bật");
-        });
-        manual.setOnClickListener(view -> {
-            dialog.dismiss();
-            runBabySharkManually();
         });
         token.setOnClickListener(view -> askBabySharkToken(babySharkInterval(), false, false));
         dialog.show();

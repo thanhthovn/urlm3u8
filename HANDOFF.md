@@ -19,13 +19,13 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 - Màn hình chính không còn bảng **URL m3u8 Scan** riêng. Khu vực URL m3u8 Scan nằm trực tiếp giữa ô URL và WebView.
 - Khi chưa chạy lần nào, hai khung trạng thái được ẩn; chỉ còn nút ngang **ACTION**. Nút có cùng chiều rộng với nút xem kết quả, nền vàng, viền xanh lá, chữ đỏ, cao 66dp và cỡ chữ lớn hơn.
 - Khi chu trình chạy, nút tròn ẩn đi và nút **STOP** nhỏ màu đỏ nằm cạnh dòng `Đang chạy chu trình URL m3u8 Scan…`.
-- Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm **Chu trình Scan: Mỗi 1 phút/...**, **Yêu cầu trang web cho máy tính: Bật/Tắt**, lựa chọn **Trình duyệt: Safari macOS/Chrome PC/Firefox PC**, **Dò kênh thủ công** và **Nhập token GitHub**.
+- Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm **Chu trình Scan: Mỗi 1 phút/...**, **Yêu cầu trang web cho máy tính: Bật/Tắt**, lựa chọn **Trình duyệt: Safari macOS/Chrome PC/Firefox PC**, **Âm thanh Web: Bật/Tắt** và **Nhập token GitHub**.
 - Link M3U8 lấy thủ công ở đáy được ẩn trong chu trình và không tự hiện lại sau khi chu trình kết thúc. Người dùng mở báo cáo bằng nút **Xem kết quả vừa chạy xong**.
 - Thanh trạng thái phụ dưới WebView đã bỏ; tiến trình chỉ hiển thị trong khung trạng thái URL m3u8 Scan có viền.
 
 ## Kiểm tra và sửa playlist bằng URL m3u8 Scan
 
-1. Màn hình chính có nút ngang **ACTION** để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, bật/tắt **Yêu cầu trang web cho máy tính**, chọn User-Agent, nhập token và chạy **Dò kênh** thủ công. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
+1. Màn hình chính có nút ngang **ACTION** để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, bật/tắt **Yêu cầu trang web cho máy tính**, chọn User-Agent và nhập token. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
 2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json` và hiện báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
 3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv` từ repo `urlm3u8`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
 4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
@@ -33,9 +33,9 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ### URL m3u8 Scan — lịch tự động
 
-- Không còn bảng riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút ngang **ACTION** và nút xem kết quả. Khi lịch bật hoặc chu trình đang chạy, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, bật/tắt **Yêu cầu trang web cho máy tính**, chọn User-Agent **Safari macOS**, **Chrome PC** hoặc **Firefox PC**, chạy **Dò kênh** thủ công và nhập/lưu token. Khi bật, WebView yêu cầu layout desktop và viewport rộng; khi tắt, trang dùng giao diện mobile. User-Agent được lưu trên thiết bị và áp dụng khi mở lại trang Web.
+- Không còn bảng riêng. Màn hình chính hiển thị đồng hồ, trạng thái có viền, nút ngang **ACTION** và nút xem kết quả. Khi lịch bật hoặc chu trình đang chạy, ACTION ẩn đi và **STOP** nhỏ màu đỏ nằm cạnh dòng trạng thái. Góc phải trên chỉ còn nút **Cài đặt**, gồm chọn thời gian, bật/tắt **Yêu cầu trang web cho máy tính**, chọn User-Agent **Safari macOS**, **Chrome PC** hoặc **Firefox PC**, âm thanh Web và nhập/lưu token. Khi bật, WebView yêu cầu layout desktop và viewport rộng; khi tắt, trang dùng giao diện mobile. User-Agent được lưu trên thiết bị và áp dụng khi mở lại trang Web.
 - Nút thời gian có các lựa chọn **Mỗi 1 phút**, **Mỗi 5 phút**, **Mỗi 15 phút**, **Mỗi 1 giờ**, **Mỗi 2 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ**, **Mỗi 9 giờ** và **Mỗi 12 giờ**. Chọn xong bấm **ACTION** để bật lịch và chạy ngay lượt đầu. Có thể dừng lịch bằng STOP; màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
-- Nếu chưa có token, lần đầu bấm **ACTION** hoặc **Nhập token GitHub** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. **Dò kênh thủ công** không hỏi token và không tự push; sau khi dò xong, người dùng xem kết quả rồi tự bấm Push nếu muốn. Hộp nhập token có nút **Nhập school.txt** để chọn tệp token từ thiết bị, điền vào ô rồi bấm lưu. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình tự động; các lần sau không hỏi lại.
+- Nếu chưa có token, lần đầu bấm **ACTION** hoặc **Nhập token GitHub** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. Hộp nhập token có nút **Nhập school.txt** để chọn tệp token từ thiết bị, điền vào ô rồi bấm lưu. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình tự động; các lần sau không hỏi lại.
 - Menu **Cài đặt** có mục **Âm thanh Web: Bật/Tắt**. Lựa chọn được lưu trên thiết bị và áp dụng cho các thẻ audio/video trong WebView hiện tại cũng như các trang mở sau đó.
 - Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình. Khi app rời màn hình hoặc bị đóng, app STOP chu trình và tắt lịch; mở lại app không tự chạy, không giữ đồng hồ “Lượt tiếp theo” và chờ người dùng bấm **ACTION**.
 - Khi lịch đã bật, nút tròn được ẩn và STOP nhỏ màu đỏ xuất hiện. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính với số lượt đã chạy ở dạng `[N] Lượt tiếp theo...`. Mục đổi thời gian bị khóa trong lúc chu trình đang chạy.
@@ -53,7 +53,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 5. **Tunning nguồn**: thử `url360`, rồi `urlfpt`, `urlvtv`, `urllocal`, `urlhash`. Nguồn trống hoặc không phát được sẽ chuyển sang nguồn kế tiếp.
 6. **Ghi nhận**: mỗi nguồn có kết quả `✓ OK` hoặc `✕ NO`; tổng `Có link X/Y nguồn dò` chỉ ghi sau khi hết lượt dò.
 7. **Rewrite**: thay URL cho các kênh có replacement, giữ nguyên metadata M3U.
-8. **Push**: chu trình ACTION hoặc nút Push thủ công dùng token để cập nhật `TVThanhTho.m3u` và `undone.json` trên nhánh `main` của `iOSPremium`; nếu không có URL M3U mới, ACTION vẫn cập nhật `undone.json` để xóa danh sách lỗi cũ hoặc ghi các kênh chưa sửa. Dò kênh thủ công chỉ hiện kết quả và chờ người dùng Push.
+8. **Push**: chu trình ACTION hoặc nút Push thủ công dùng token để cập nhật `TVThanhTho.m3u` và `undone.json` trên nhánh `main` của `iOSPremium`; nếu không có URL M3U mới, ACTION vẫn cập nhật `undone.json` để xóa danh sách lỗi cũ hoặc ghi các kênh chưa sửa.
 9. **Kết thúc**: lưu báo cáo, đóng WebView, ẩn các link thủ công và để nút **Xem kết quả vừa chạy xong** cho người dùng mở khi cần.
 
 ### Quy tắc hiển thị trạng thái
