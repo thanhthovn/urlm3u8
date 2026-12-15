@@ -748,10 +748,12 @@ public final class MainActivity extends Activity {
     }
 
     private void updateBrowserModeSettingButton(Button button) {
-        button.setText(desktopMode ? "Giao diện WEB: PC" : "Giao diện WEB: Mobile");
+        button.setText(desktopMode
+            ? "Yêu cầu trang web cho máy tính: Bật"
+            : "Yêu cầu trang web cho máy tính: Tắt");
         button.setContentDescription(desktopMode
-            ? "Đang dùng giao diện Web máy tính, chạm để chuyển sang Mobile"
-            : "Đang dùng giao diện Mobile, chạm để chuyển sang Web máy tính");
+            ? "Đang yêu cầu trang web cho máy tính, chạm để tắt"
+            : "Đang dùng giao diện Mobile, chạm để yêu cầu trang web cho máy tính");
     }
 
     private EditText urlField(String hint, String description) {
@@ -865,7 +867,7 @@ public final class MainActivity extends Activity {
         if (babySharkRun) {
             time.setContentDescription("Không thể đổi Chu trình Scan khi đang chạy");
         }
-        Button browserMode = action(desktopMode ? "Giao diện WEB: PC" : "Giao diện WEB: Mobile", false);
+        Button browserMode = action("Yêu cầu trang web cho máy tính", false);
         updateBrowserModeSettingButton(browserMode);
         Button userAgent = action("Trình duyệt: " + webUserAgentLabel(), false);
         userAgent.setContentDescription("User-Agent: " + webUserAgentLabel());
