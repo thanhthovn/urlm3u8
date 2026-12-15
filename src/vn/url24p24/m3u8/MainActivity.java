@@ -638,10 +638,18 @@ public final class MainActivity extends Activity {
         babySharkButton.setBackground(rounded(SETTINGS_BUTTON_COLOR, SETTINGS_BUTTON_COLOR));
         updateBabySharkButton();
         babySharkPanel = buildBabySharkPanel();
-        // Keep ACTION above the address field so it is the first main control.
-        // The status/countdown panel remains below the URL field.
+        // Keep ACTION between the app title and the settings button.
         babySharkPanel.removeView(babySharkBeginSlot);
-        controls.addView(babySharkBeginSlot, new LinearLayout.LayoutParams(-1, dp(78)));
+        FrameLayout.LayoutParams beginParams = (FrameLayout.LayoutParams) babySharkBeginButton.getLayoutParams();
+        beginParams.height = dp(44);
+        beginParams.leftMargin = 0;
+        beginParams.rightMargin = 0;
+        babySharkBeginButton.setLayoutParams(beginParams);
+        babySharkBeginButton.setTextSize(16);
+        LinearLayout.LayoutParams actionSlotParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        actionSlotParams.leftMargin = dp(4);
+        actionSlotParams.rightMargin = dp(4);
+        topBar.addView(babySharkBeginSlot, 1, actionSlotParams);
         addBrowserAddressRow(controls);
         screen.addView(babySharkPanel, new LinearLayout.LayoutParams(-1, -2));
 
@@ -749,11 +757,14 @@ public final class MainActivity extends Activity {
         int minimum = minimumResultsPanelHeight();
         int maximum = Math.max(minimum, maximumResultsPanelHeight());
         resultsPanelHeight = Math.max(minimum, Math.min(height, maximum));
+        if (resultsList != null) {
+            resultsList.setVisibility(resultsPanelHeight <= minimum ? View.GONE : View.VISIBLE);
+        }
         resultsPanel.requestLayout();
     }
 
     private int minimumResultsPanelHeight() {
-        return dp(RESULT_HANDLE_HEIGHT + RESULT_ROW_HEIGHT + 5);
+        return dp(RESULT_HANDLE_HEIGHT + 5);
     }
 
     private int maximumResultsPanelHeight() {
@@ -966,6 +977,7 @@ public final class MainActivity extends Activity {
             if (capturePage != null) {
                 openPage(capturePage);
             }
+            dialog.dismiss();
         });
         userAgent.setOnClickListener(view -> openWebUserAgentSettings(userAgent));
         audio.setOnClickListener(view -> {
