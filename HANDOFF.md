@@ -1,6 +1,6 @@
 # Bàn giao dự án URL m3u8
 
-Cập nhật ngày 10/12/2026.
+Cập nhật ngày 15/12/2026.
 
 ## Project và repo
 
@@ -19,13 +19,13 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 - Màn hình chính không còn bảng **URL m3u8 Scan** riêng. Khu vực URL m3u8 Scan nằm trực tiếp giữa ô URL và WebView.
 - Khi chưa chạy lần nào, hai khung trạng thái được ẩn; nút **ACTION** nằm giữa nút tên app và nút **Cài đặt** trên thanh trên cùng, nền vàng, viền xanh lá và chữ đỏ.
 - Khi chu trình chạy, nút tròn ẩn đi và nút **STOP** nhỏ màu đỏ nằm cạnh dòng `Đang chạy chu trình URL m3u8 Scan…`.
-- Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm **Chu trình Scan: Mỗi 1 phút/...**, **Yêu cầu trang web cho máy tính: Bật/Tắt**, lựa chọn **Trình duyệt: Safari macOS/Chrome PC/Firefox PC**, **Âm thanh Web: Bật/Tắt** và **Nhập token GitHub**.
+- Góc phải trên chỉ còn nút **Cài đặt**. Menu này gồm **Chu trình Scan: Mỗi 5 phút/Mỗi 1 giờ/Mỗi 3 giờ/Mỗi 6 giờ/Mỗi 12 giờ** (mặc định 3 giờ), **Yêu cầu trang web cho máy tính: Bật/Tắt**, lựa chọn **Trình duyệt: Safari macOS/Chrome PC/Firefox PC**, **Âm thanh Web: Bật/Tắt** và **Nhập token GitHub**.
 - Link M3U8 lấy thủ công ở đáy được ẩn trong chu trình và không tự hiện lại sau khi chu trình kết thúc. Người dùng mở báo cáo bằng nút **Xem kết quả vừa chạy xong**.
 - Thanh trạng thái phụ dưới WebView đã bỏ; tiến trình chỉ hiển thị trong khung trạng thái URL m3u8 Scan có viền.
 
 ## Kiểm tra và sửa playlist bằng URL m3u8 Scan
 
-1. Màn hình chính có nút ngang **ACTION** để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, bật/tắt **Yêu cầu trang web cho máy tính**, chọn User-Agent và nhập token. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
+1. Màn hình chính có nút **ACTION** nằm giữa tên app và **Cài đặt** trên thanh trên cùng để chạy playlist mặc định `TVThanhTho.m3u`. Góc phải trên là nút **Cài đặt**; trong đó có chọn thời gian, bật/tắt **Yêu cầu trang web cho máy tính**, chọn User-Agent và nhập token. [Playlist mặc định](https://github.com/thanhthovn/iOSPremium/blob/main/TVThanhTho.m3u)
 2. App đọc tên kênh, `tvg-id` nếu có và URL hiện tại, rồi kiểm tra từng luồng. Màn hình quét hiện **✓ OK** màu xanh cho link hoạt động và **FAILED** cho kênh lỗi. Chạm URL để sao chép link đầy đủ. Quét xong, app lưu `balance.json` và hiện báo cáo có số liệu ở đầu cùng danh sách kênh lỗi cuộn riêng.
 3. Bấm **Tunning** khi có kênh lỗi. App đọc `idkey.tsv` từ repo `urlm3u8`, đối chiếu `tvg-id` trước rồi thử tên kênh nếu cần. Thứ tự nguồn là **`url360` → `urlfpt` → `urlvtv` → `urllocal` → `urlhash`**. Nguồn trống hoặc không cho link phát được sẽ nhường sang nguồn kế tiếp. Kênh có link thay thế hợp lệ sẽ dừng dò và chuyển sang kênh khác. [Danh mục `idkey.tsv`](https://github.com/thanhthovn/urlm3u8/blob/main/idkey.tsv)
 4. Báo cáo **Tunning** đánh dấu **✓ xanh** cho kênh có link thay thế và **✕ cam** cho kênh chưa sửa được. **Xem dữ liệu** mở `balance.json`, `idkey.tsv` hoặc `out.json`. Danh sách kết quả cuộn riêng để vẫn thấy số liệu và nút xác nhận.
@@ -94,7 +94,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 ## Trình duyệt tích hợp
 
 - App điền URL mặc định nhưng chỉ mở trang khi người dùng bấm **OK**. Mục **Yêu cầu trang web cho máy tính** trong menu **Cài đặt** bật/tắt layout desktop tương tự “Request Desktop Website” của Safari; khi bật sẽ dùng viewport rộng và User-Agent desktop đã chọn. Trang có thể vẫn nhận ra Android WebView, giới hạn phát theo nền tảng hoặc yêu cầu DRM.
-- Danh sách M3U8 sát đáy hiện tối đa 5 link cùng lúc và cuộn khi có thêm kết quả. Thanh gạch ngang ở mép trên danh sách có thể kéo lên/xuống để mở rộng hoặc thu gọn bảng; chạm thanh để chuyển nhanh giữa hai mức. Chạm URL để chép toàn bộ link, hoặc nhấn giữ rồi chọn **Sao chép URL**. Nút **▶** màu tím mở link bằng trình duyệt mặc định. Chất lượng hiện khi app xác định được.
+- Danh sách M3U8 sát đáy hiện tối đa 5 link cùng lúc và cuộn khi có thêm kết quả. Thanh gạch ngang ở mép trên danh sách có thể kéo lên/xuống để mở rộng hoặc thu gọn bảng; kéo xuống hết mức hoặc chạm thanh khi đang thu gọn sẽ chỉ còn thanh gạch, không hiện dòng link. Chạm URL để chép toàn bộ link, hoặc nhấn giữ rồi chọn **Sao chép URL**. Nút **▶** màu tím mở link bằng trình duyệt mặc định. Chất lượng hiện khi app xác định được.
 - M3U8 có token có thể hết hạn. Nếu token có trường `exp`, đổi giá trị Unix này sang giờ Việt Nam để đọc mốc hết hạn. Việc kiểm tra link có phát được dựa trên phản hồi thực tế của máy chủ. Giữ URL có token trong phạm vi cần dùng khi chia sẻ log.
 - Lượt kiểm tra M3U chạy bằng foreground service. **Tunning** sử dụng WebView và dừng khi màn hình chính tạm dừng. Việc web tiếp tục phát lúc khóa màn hình phụ thuộc thiết bị và trang. Bấm tên app ở góc trái để đóng ứng dụng. Danh sách kết quả thủ công tối đa 5 dòng và bị ẩn trong/sau chu trình URL m3u8 Scan cho đến khi người dùng lấy link thủ công mới.
 
