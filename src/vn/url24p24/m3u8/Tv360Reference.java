@@ -27,7 +27,12 @@ final class Tv360Reference {
     private static final List<String> ID_FIRST_HEADER = Arrays.asList("id", "name", "url");
     private static final List<String> LEGACY_HEADER = Arrays.asList("name", "id", "url");
     private static final Pattern ID = Pattern.compile("[1-9][0-9]*");
-    private static final Pattern PAGE = Pattern.compile("https://tv360\\.vn/tv/([1-9][0-9]*)\\?ch=\\1");
+    // TV360 currently exposes both numeric pages (/tv/151?ch=151) and
+    // slug pages (/tv/an-vien-hd?ch=151). Keep both forms so a valid slug
+    // is not silently discarded from idkey.tsv.
+    private static final Pattern PAGE = Pattern.compile(
+        "https://tv360\\.vn/tv/([^/?#]+)\\?ch=([1-9][0-9]*)",
+        Pattern.CASE_INSENSITIVE);
 
     private Tv360Reference() {}
 
@@ -105,7 +110,11 @@ final class Tv360Reference {
         String tv360 = row.get(sourceColumns[0]).trim();
         if (!tv360.isEmpty()) {
             Matcher page = PAGE.matcher(tv360);
-            if (!page.matches() || (id != null && !id.equals(page.group(1)))) {
+            boolean numericPageMatchesId = page.matches()
+                && (page.group(1).matches("[1-9][0-9]*")
+                    ? page.group(1).equals(id == null ? page.group(2) : id)
+                    : true);
+            if (!numericPageMatchesId) {
                 if (row.size() == LEGACY_HEADER.size()) {
                     throw invalidRow(rowNumber);
                 }
