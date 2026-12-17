@@ -1325,6 +1325,28 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void openAppNotificationSettings() {
+        try {
+            Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(settings);
+        } catch (ActivityNotFoundException ignored) {
+            Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName()));
+            startActivity(fallback);
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions,
+        int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == BABY_SHARK_NOTIFICATION_ID && Build.VERSION.SDK_INT >= 33
+            && grantResults.length > 0
+            && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            openAppNotificationSettings();
+        }
+    }
+
     private void scheduleBabySharkReminder() {
         cancelBabySharkReminder(false);
         int interval = babySharkInterval();
