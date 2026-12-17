@@ -31,6 +31,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -158,6 +159,7 @@ public final class MainActivity extends Activity {
     static final String BABY_SHARK_NOTIFICATION_CHANNEL = "url_m3u8_scan_schedule";
     static final int BABY_SHARK_NOTIFICATION_ID = 24017;
     private static final String BABY_SHARK_NOTIFICATION_PROMPTED = "notification_prompted";
+    private static final String BABY_SHARK_EXACT_ALARM_PROMPTED = "exact_alarm_prompted";
     private static final String READ_TV360_CHANNELS =
         "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
         + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
@@ -1360,11 +1362,50 @@ public final class MainActivity extends Activity {
             } else {
                 alarm.set(AlarmManager.RTC_WAKEUP, triggerAt, pending);
             }
+            maybeRequestExactAlarmAccess(alarm);
         }
         appendBabySharkStatus("Đã đặt thông báo cho lượt kế tiếp sau "
             + babySharkLabel(interval) + ".", MINT);
         restoreBabySharkReminderUi();
         updateBabySharkCountdown();
+    }
+
+    private void maybeRequestExactAlarmAccess(AlarmManager alarm) {
+        if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
+            || babySharkPreferences().getBoolean(BABY_SHARK_EXACT_ALARM_PROMPTED, false)
+            || isFinishing() || isDestroyed()) {
+            return;
+        }
+        babySharkPreferences().edit().putBoolean(BABY_SHARK_EXACT_ALARM_PROMPTED, true).apply();
+        new AlertDialog.Builder(this)
+            .setTitle("Cho phép hẹn giờ chính xác")
+            .setMessage("Android đang dùng chế độ tiết kiệm pin nên thông báo có thể trễ. "
+                + "Cho phép URL m3u8 Scan dùng Alarms & reminders để báo đúng giờ?")
+            .setNegativeButton("Để sau", null)
+            .setPositiveButton("Mở cài đặt", (dialog, which) -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:" + getPackageName())));
+                } catch (ActivityNotFoundException ignored) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+                }
+            })
+            .show();
+    }
+
+    private void rearmExistingBabySharkAlarm() {
+        if (Build.VERSION.SDK_INT < 31) {
+            return;
+        }
+        long triggerAt = babySharkPreferences().getLong(BABY_SHARK_ALARM_AT, 0);
+        AlarmManager alarm = getSystemService(AlarmManager.class);
+        if (alarm == null || triggerAt <= System.currentTimeMillis()
+            || !babySharkEnabled() || babySharkPreferences().getBoolean(
+                BABY_SHARK_ALARM_TRIGGERED, false) || !alarm.canScheduleExactAlarms()) {
+            return;
+        }
+        alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, babySharkAlarmIntent());
     }
 
     private void restoreBabySharkReminderUi() {
@@ -3759,6 +3800,7 @@ public final class MainActivity extends Activity {
         if (!babySharkSessionStarted) {
             babySharkSessionStarted = true;
         }
+        rearmExistingBabySharkAlarm();
         scheduleBabySharkTick();
         handler.post(this::startNotificationRequestedBabySharkRun);
     }
