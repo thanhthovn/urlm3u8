@@ -1009,6 +1009,7 @@ public final class MainActivity extends Activity {
             audio.setContentDescription(enabled
                 ? "Âm thanh Web đang bật, chạm để tắt"
                 : "Âm thanh Web đang tắt, chạm để bật");
+            dialog.dismiss();
         });
         token.setOnClickListener(view -> askBabySharkToken(babySharkInterval(), false, false));
         dialog.show();
