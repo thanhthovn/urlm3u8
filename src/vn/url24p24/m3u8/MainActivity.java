@@ -1291,6 +1291,9 @@ public final class MainActivity extends Activity {
         if (manager == null) {
             return;
         }
+        // Older builds used a second foreground-service channel. Remove it so
+        // Android shows one URL m3u8 Scan notification category only.
+        manager.deleteNotificationChannel("m3u_check");
         NotificationChannel channel = new NotificationChannel(BABY_SHARK_NOTIFICATION_CHANNEL,
             "URL m3u8 Scan", NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription("Thông báo khi đến lượt URL m3u8 Scan tiếp theo");

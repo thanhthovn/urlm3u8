@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class M3uCheckService extends Service {
-    private static final String CHANNEL_ID = "m3u_check";
+    private static final String CHANNEL_ID = MainActivity.BABY_SHARK_NOTIFICATION_CHANNEL;
     private static final int NOTIFICATION_ID = 100;
     private static final int WORKERS = 4;
     private static final String ACTION_STOP = "vn.url24p24.m3u8.STOP_CHECK";
@@ -292,7 +292,9 @@ public final class M3uCheckService extends Service {
     private void startScanForeground() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                "Kiểm tra M3U", NotificationManager.IMPORTANCE_LOW);
+                "URL m3u8 Scan", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Tiến trình quét và thông báo lượt URL m3u8 Scan tiếp theo");
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             getSystemService(NotificationManager.class).createNotificationChannel(channel);
         }
         Notification notification = buildNotification();
@@ -321,11 +323,12 @@ public final class M3uCheckService extends Service {
             builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dừng", stop);
         }
         return builder.setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("OverThinking")
+            .setContentTitle("URL m3u8 Scan")
             .setContentText(detail)
             .setProgress(total, scan.completed(), total == 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(open)
             .build();
     }
