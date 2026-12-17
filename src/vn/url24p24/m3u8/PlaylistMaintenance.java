@@ -88,25 +88,34 @@ final class PlaylistMaintenance {
     }
 
     static final class Replacement {
+        private final String channelKey;
         private final String playerName;
         private final String sourceUrl;
         final String url;
 
         Replacement(String playerName, String url) {
-            this(playerName, null, url);
+            this(null, playerName, null, url);
         }
 
-        private Replacement(String playerName, String sourceUrl, String url) {
+        Replacement(String channelKey, String playerName, String url) {
+            this(channelKey, playerName, null, url);
+        }
+
+        private Replacement(String channelKey, String playerName, String sourceUrl, String url) {
+            this.channelKey = channelKey;
             this.playerName = playerName;
             this.sourceUrl = sourceUrl;
             this.url = url;
         }
 
         static Replacement fromSource(String sourceUrl, String url) {
-            return new Replacement(null, Objects.requireNonNull(sourceUrl), url);
+            return new Replacement(null, null, Objects.requireNonNull(sourceUrl), url);
         }
 
         private boolean matchesChannel(String key, Tv360ChannelIndex reference) {
+            if (channelKey != null) {
+                return channelKey.equals(key);
+            }
             return sourceUrl == null ? key.equals(reference.resolvePlayerName(playerName))
                 : reference.pages(key).contains(sourceUrl);
         }

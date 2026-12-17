@@ -1913,7 +1913,9 @@ public final class MainActivity extends Activity {
         String playerName = entry.playerName;
         String key = target.referenceKey;
         boolean tv360 = target.channelId != null;
-        if (repair.candidateCheck != null || (tv360 && !key.equals(repair.reference.resolvePlayerName(playerName)))) {
+        boolean sameTv360Channel = tv360 && target.channelId.equals(
+            Uri.parse(entry.pageUrl).getQueryParameter("ch"));
+        if (repair.candidateCheck != null || (tv360 && !sameTv360Channel)) {
             return;
         }
         if (!entry.playbackObserved) {
@@ -1936,7 +1938,8 @@ public final class MainActivity extends Activity {
                 if (currentResult != entry) {
                     return;
                 }
-                boolean samePlayer = tv360 ? key.equals(repair.reference.resolvePlayerName(entry.playerName))
+                boolean samePlayer = tv360 ? target.channelId.equals(
+                    Uri.parse(entry.pageUrl).getQueryParameter("ch"))
                     : entry.playbackObserved && (!directSource || url.equals(entry.activeSource));
                 if (result.failure == null && samePlayer) {
                     repair.validCandidates.add(new CandidateChoice(url, result.quality));
@@ -1970,7 +1973,7 @@ public final class MainActivity extends Activity {
             return;
         }
         PlaylistMaintenance.Replacement replacement = target.channelId != null
-            ? new PlaylistMaintenance.Replacement(entry.playerName, best.url)
+            ? new PlaylistMaintenance.Replacement(target.referenceKey, entry.playerName, best.url)
             : PlaylistMaintenance.Replacement.fromSource(target.url, best.url);
         repair.reportedSources.add(target);
         acceptBaLongCandidate(scan, entry, replacement);
