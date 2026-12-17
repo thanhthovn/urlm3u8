@@ -161,6 +161,7 @@ public final class MainActivity extends Activity {
     static final int BABY_SHARK_NOTIFICATION_ID = 24017;
     private static final String BABY_SHARK_NOTIFICATION_PROMPTED = "notification_prompted";
     private static final String BABY_SHARK_EXACT_ALARM_PROMPTED = "exact_alarm_prompted";
+    private static final String BABY_SHARK_AUTO_RUN_VISIBLE = "auto_run_visible";
     private static final String READ_TV360_CHANNELS =
         "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
         + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
@@ -983,12 +984,19 @@ public final class MainActivity extends Activity {
         audio.setContentDescription(webAudioEnabled()
             ? "Âm thanh Web đang bật, chạm để tắt"
             : "Âm thanh Web đang tắt, chạm để bật");
+        Button autoRunVisible = action(babySharkAutoRunVisible()
+            ? "Hết giờ: Tự chạy khi màn hình sáng"
+            : "Hết giờ: Chờ thông báo", false);
+        autoRunVisible.setContentDescription(babySharkAutoRunVisible()
+            ? "Hết giờ tự chạy khi ứng dụng đang mở và màn hình sáng"
+            : "Hết giờ chờ người dùng chạm thông báo");
         Button token = action("Nhập token GitHub", false);
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(userAgent, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(audio, new LinearLayout.LayoutParams(-1, dp(46)));
+        content.addView(autoRunVisible, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(token, new LinearLayout.LayoutParams(-1, dp(46)));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -1013,6 +1021,11 @@ public final class MainActivity extends Activity {
             audio.setContentDescription(enabled
                 ? "Âm thanh Web đang bật, chạm để tắt"
                 : "Âm thanh Web đang tắt, chạm để bật");
+            dialog.dismiss();
+        });
+        autoRunVisible.setOnClickListener(view -> {
+            boolean enabled = !babySharkAutoRunVisible();
+            saveBabySharkAutoRunVisible(enabled);
             dialog.dismiss();
         });
         token.setOnClickListener(view -> askBabySharkToken(babySharkInterval(), false, false));
@@ -1268,6 +1281,14 @@ public final class MainActivity extends Activity {
         return babySharkPreferences().getBoolean(BABY_SHARK_ENABLED, false);
     }
 
+    private boolean babySharkAutoRunVisible() {
+        return babySharkPreferences().getBoolean(BABY_SHARK_AUTO_RUN_VISIBLE, true);
+    }
+
+    private void saveBabySharkAutoRunVisible(boolean enabled) {
+        babySharkPreferences().edit().putBoolean(BABY_SHARK_AUTO_RUN_VISIBLE, enabled).apply();
+    }
+
     private void saveBabySharkEnabled(boolean enabled) {
         babySharkPreferences().edit().putBoolean(BABY_SHARK_ENABLED, enabled).apply();
         if (!enabled) {
@@ -1499,6 +1520,9 @@ public final class MainActivity extends Activity {
         }
         PowerManager power = context.getSystemService(PowerManager.class);
         if (power != null && !power.isInteractive()) {
+            return false;
+        }
+        if (!activity.babySharkAutoRunVisible()) {
             return false;
         }
         activity.handler.post(() -> {
