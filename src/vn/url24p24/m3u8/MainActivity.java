@@ -96,13 +96,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
-    private static final int BACKGROUND = Color.rgb(16, 24, 21);
-    private static final int PANEL = Color.rgb(25, 37, 32);
-    private static final int BORDER = Color.rgb(52, 72, 64);
-    private static final int TEXT = Color.rgb(241, 251, 246);
-    private static final int MUTED = Color.rgb(174, 201, 189);
-    private static final int MINT = Color.rgb(110, 242, 195);
-    private static final int ALERT = Color.rgb(255, 192, 157);
+    private static int BACKGROUND = Color.rgb(16, 24, 21);
+    private static int PANEL = Color.rgb(25, 37, 32);
+    private static int BORDER = Color.rgb(52, 72, 64);
+    private static int TEXT = Color.rgb(241, 251, 246);
+    private static int MUTED = Color.rgb(174, 201, 189);
+    private static int MINT = Color.rgb(110, 242, 195);
+    private static int ALERT = Color.rgb(255, 192, 157);
     private static final int MAX_RESULTS = 40;
     private static final int MAX_QUALITY_LOOKUPS = 6;
     private static final int MAX_VISIBLE_RESULT_ROWS = 5;
@@ -118,6 +118,8 @@ public final class MainActivity extends Activity {
     private static final int PLAY_ICON_COLOR = 0xffb98aff;
     private static final int SETTINGS_BUTTON_COLOR = 0xffc8a7ff;
     private static final String DEFAULT_BROWSER_URL = "https://tv360.vn/";
+    private static final String APP_PREFS = "app_settings";
+    private static final String APP_LIGHT_THEME = "macos_light_theme";
     private static final String WEB_PREFS = "web_settings";
     private static final String WEB_AUDIO_ENABLED = "web_audio_enabled";
     private static final String WEB_USER_AGENT_MODE = "web_user_agent_mode";
@@ -592,6 +594,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applyThemePalette(isMacOsLightTheme());
+        applyThemeWindowColors();
         runNextBabySharkFromNotification = getIntent().getBooleanExtra(
             BABY_SHARK_RUN_NEXT_SCAN, false);
         resetStaleBabySharkSchedule();
@@ -599,6 +603,49 @@ public final class MainActivity extends Activity {
         buildScreen();
         address.setText(DEFAULT_BROWSER_URL);
         promptBabySharkNotificationsOnFirstOpen();
+    }
+
+    private boolean isMacOsLightTheme() {
+        return getSharedPreferences(APP_PREFS, MODE_PRIVATE)
+            .getBoolean(APP_LIGHT_THEME, false);
+    }
+
+    private void saveMacOsLightTheme(boolean enabled) {
+        getSharedPreferences(APP_PREFS, MODE_PRIVATE)
+            .edit().putBoolean(APP_LIGHT_THEME, enabled).apply();
+    }
+
+    private static void applyThemePalette(boolean light) {
+        if (light) {
+            BACKGROUND = Color.rgb(245, 247, 250);
+            PANEL = Color.rgb(255, 255, 255);
+            BORDER = Color.rgb(205, 213, 224);
+            TEXT = Color.rgb(28, 36, 48);
+            MUTED = Color.rgb(91, 105, 123);
+            MINT = Color.rgb(0, 145, 105);
+            ALERT = Color.rgb(190, 73, 49);
+        } else {
+            BACKGROUND = Color.rgb(16, 24, 21);
+            PANEL = Color.rgb(25, 37, 32);
+            BORDER = Color.rgb(52, 72, 64);
+            TEXT = Color.rgb(241, 251, 246);
+            MUTED = Color.rgb(174, 201, 189);
+            MINT = Color.rgb(110, 242, 195);
+            ALERT = Color.rgb(255, 192, 157);
+        }
+    }
+
+    private void applyThemeWindowColors() {
+        getWindow().setStatusBarColor(BACKGROUND);
+        getWindow().setNavigationBarColor(BACKGROUND);
+        int flags = 0;
+        if (isMacOsLightTheme() && Build.VERSION.SDK_INT >= 23) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        }
+        if (isMacOsLightTheme() && Build.VERSION.SDK_INT >= 26) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
     }
 
     private void promptBabySharkNotificationsOnFirstOpen() {
@@ -978,6 +1025,12 @@ public final class MainActivity extends Activity {
         }
         Button notificationMode = action(notificationModeLabel(), false);
         notificationMode.setContentDescription(notificationModeDescription());
+        Button theme = action(isMacOsLightTheme()
+            ? "Giao diện: MacOS sáng"
+            : "Giao diện: Tối", false);
+        theme.setContentDescription(isMacOsLightTheme()
+            ? "Đang dùng giao diện MacOS sáng, chạm để đổi"
+            : "Đang dùng giao diện tối, chạm để bật giao diện MacOS sáng");
         Button browserMode = action("Yêu cầu trang web cho máy tính", false);
         updateBrowserModeSettingButton(browserMode);
         Button userAgent = action("Trình duyệt: " + webUserAgentLabel(), false);
@@ -990,6 +1043,7 @@ public final class MainActivity extends Activity {
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(notificationMode, new LinearLayout.LayoutParams(-1, dp(46)));
+        content.addView(theme, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(userAgent, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(audio, new LinearLayout.LayoutParams(-1, dp(46)));
@@ -1008,6 +1062,16 @@ public final class MainActivity extends Activity {
             }
             saveBabySharkAutoRunVisible(!babySharkAutoRunVisible());
             dialog.dismiss();
+        });
+        theme.setOnClickListener(view -> {
+            if (babySharkRun || maintenanceBusy) {
+                Toast.makeText(this, "Hãy đổi giao diện khi chu trình đã dừng.",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+            saveMacOsLightTheme(!isMacOsLightTheme());
+            dialog.dismiss();
+            recreate();
         });
         browserMode.setOnClickListener(view -> {
             desktopMode = !desktopMode;
