@@ -976,6 +976,8 @@ public final class MainActivity extends Activity {
         if (babySharkRun) {
             time.setContentDescription("Không thể đổi Chu trình Scan khi đang chạy");
         }
+        Button notificationMode = action(notificationModeLabel(), false);
+        notificationMode.setContentDescription(notificationModeDescription());
         Button browserMode = action("Yêu cầu trang web cho máy tính", false);
         updateBrowserModeSettingButton(browserMode);
         Button userAgent = action("Trình duyệt: " + webUserAgentLabel(), false);
@@ -984,19 +986,13 @@ public final class MainActivity extends Activity {
         audio.setContentDescription(webAudioEnabled()
             ? "Âm thanh Web đang bật, chạm để tắt"
             : "Âm thanh Web đang tắt, chạm để bật");
-        Button autoRunVisible = action(babySharkAutoRunVisible()
-            ? "Hết giờ: Tự chạy khi màn hình sáng"
-            : "Hết giờ: Chờ thông báo", false);
-        autoRunVisible.setContentDescription(babySharkAutoRunVisible()
-            ? "Hết giờ tự chạy khi ứng dụng đang mở và màn hình sáng"
-            : "Hết giờ chờ người dùng chạm thông báo");
         Button token = action("Nhập token GitHub", false);
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
+        content.addView(notificationMode, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(userAgent, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(audio, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(autoRunVisible, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(token, new LinearLayout.LayoutParams(-1, dp(46)));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -1005,6 +1001,10 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Đóng", null)
             .create();
         time.setOnClickListener(view -> openBabySharkTimeSettings(time));
+        notificationMode.setOnClickListener(view -> {
+            saveBabySharkAutoRunVisible(!babySharkAutoRunVisible());
+            dialog.dismiss();
+        });
         browserMode.setOnClickListener(view -> {
             desktopMode = !desktopMode;
             updateBrowserModeSettingButton(browserMode);
@@ -1021,11 +1021,6 @@ public final class MainActivity extends Activity {
             audio.setContentDescription(enabled
                 ? "Âm thanh Web đang bật, chạm để tắt"
                 : "Âm thanh Web đang tắt, chạm để bật");
-            dialog.dismiss();
-        });
-        autoRunVisible.setOnClickListener(view -> {
-            boolean enabled = !babySharkAutoRunVisible();
-            saveBabySharkAutoRunVisible(enabled);
             dialog.dismiss();
         });
         token.setOnClickListener(view -> askBabySharkToken(babySharkInterval(), false, false));
@@ -1283,6 +1278,16 @@ public final class MainActivity extends Activity {
 
     private boolean babySharkAutoRunVisible() {
         return babySharkPreferences().getBoolean(BABY_SHARK_AUTO_RUN_VISIBLE, true);
+    }
+
+    private String notificationModeLabel() {
+        return "Chế độ thông báo: " + (babySharkAutoRunVisible() ? "Tắt" : "Bật");
+    }
+
+    private String notificationModeDescription() {
+        return babySharkAutoRunVisible()
+            ? "Chế độ thông báo đang tắt; hết giờ sẽ tự chạy khi app mở và màn hình sáng"
+            : "Chế độ thông báo đang bật; hết giờ sẽ chờ người dùng chạm thông báo";
     }
 
     private void saveBabySharkAutoRunVisible(boolean enabled) {
