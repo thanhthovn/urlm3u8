@@ -1002,6 +1002,10 @@ public final class MainActivity extends Activity {
             .create();
         time.setOnClickListener(view -> openBabySharkTimeSettings(time));
         notificationMode.setOnClickListener(view -> {
+            if (babySharkEnabled() || babySharkRun) {
+                saveBabySharkEnabled(false);
+                stopBabyShark("Đã dừng lịch để đổi Chế độ thông báo. Hãy bấm ACTION để chạy lại.", MUTED);
+            }
             saveBabySharkAutoRunVisible(!babySharkAutoRunVisible());
             dialog.dismiss();
         });
