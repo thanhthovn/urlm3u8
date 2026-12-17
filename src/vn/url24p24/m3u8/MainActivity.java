@@ -157,6 +157,7 @@ public final class MainActivity extends Activity {
     static final String BABY_SHARK_RUN_NEXT_SCAN = "run_next_scan";
     static final String BABY_SHARK_NOTIFICATION_CHANNEL = "url_m3u8_scan_schedule";
     static final int BABY_SHARK_NOTIFICATION_ID = 24017;
+    private static final String BABY_SHARK_NOTIFICATION_PROMPTED = "notification_prompted";
     private static final String READ_TV360_CHANNELS =
         "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
         + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
@@ -592,6 +593,17 @@ public final class MainActivity extends Activity {
         M3uCheckService.observe(babySharkScanObserver);
         buildScreen();
         address.setText(DEFAULT_BROWSER_URL);
+        promptBabySharkNotificationsOnFirstOpen();
+    }
+
+    private void promptBabySharkNotificationsOnFirstOpen() {
+        ensureBabySharkNotificationChannel();
+        SharedPreferences preferences = babySharkPreferences();
+        if (preferences.getBoolean(BABY_SHARK_NOTIFICATION_PROMPTED, false)) {
+            return;
+        }
+        preferences.edit().putBoolean(BABY_SHARK_NOTIFICATION_PROMPTED, true).apply();
+        handler.postDelayed(this::requestBabySharkNotificationPermission, 350);
     }
 
     private void buildScreen() {
@@ -1338,12 +1350,18 @@ public final class MainActivity extends Activity {
         AlarmManager alarm = getSystemService(AlarmManager.class);
         if (alarm != null) {
             PendingIntent pending = babySharkAlarmIntent();
-            if (Build.VERSION.SDK_INT >= 23) {
+            if (Build.VERSION.SDK_INT >= 31 && alarm.canScheduleExactAlarms()) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                // This fallback needs no special exact-alarm access, but Android
+                // may delay it while Doze/battery saving is active.
                 alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
             } else {
                 alarm.set(AlarmManager.RTC_WAKEUP, triggerAt, pending);
             }
         }
+        appendBabySharkStatus("Đã đặt thông báo cho lượt kế tiếp sau "
+            + babySharkLabel(interval) + ".", MINT);
         restoreBabySharkReminderUi();
         updateBabySharkCountdown();
     }
