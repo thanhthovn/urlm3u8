@@ -1409,8 +1409,10 @@ public final class MainActivity extends Activity {
             }
             maybeRequestExactAlarmAccess(alarm);
         }
-        appendBabySharkStatus("Đã đặt thông báo cho lượt kế tiếp sau "
-            + babySharkLabel(interval) + ".", MINT);
+        String reminderLabel = babySharkAutoRunVisible()
+            ? "Đã đặt lịch cho lượt kế tiếp sau "
+            : "Đã đặt thông báo cho lượt kế tiếp sau ";
+        appendBabySharkStatus(reminderLabel + babySharkLabel(interval) + ".", MINT);
         restoreBabySharkReminderUi();
         updateBabySharkCountdown();
     }
