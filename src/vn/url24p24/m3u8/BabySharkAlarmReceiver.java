@@ -22,6 +22,9 @@ public final class BabySharkAlarmReceiver extends BroadcastReceiver {
             || preferences.getLong("next_alarm_at", 0) <= 0) {
             return;
         }
+        if (MainActivity.tryStartScheduledRunWhileVisible(context)) {
+            return;
+        }
         preferences.edit().putBoolean("alarm_triggered", true).apply();
         if (Build.VERSION.SDK_INT >= 33
             && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS")

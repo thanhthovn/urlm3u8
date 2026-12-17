@@ -24,7 +24,7 @@ Một số link livestream có thời hạn hoặc cần phiên đăng nhập c�
 
 ### URL m3u8 Scan tự động
 
-Sau khi một lượt quét, Tunning và push hoàn tất, app chỉ hẹn giờ cho lượt kế tiếp; app không tự quét nền. Khi hết giờ, app gửi thông báo có thể hiển thị trên màn hình khóa. Chạm vào thông báo để mở app và bắt đầu lượt kế tiếp. Mở app từ biểu tượng không tự chạy. Bấm nút tên app để đóng hẳn sẽ hủy lịch đang chờ.
+Sau khi một lượt quét, Tunning và push hoàn tất, app hẹn giờ cho lượt kế tiếp nhưng không quét nền. Nếu app vẫn mở trước màn hình và màn hình đang sáng, hết giờ app tự chạy lượt mới. Nếu app ở nền hoặc màn hình khóa, app gửi thông báo; chạm vào thông báo để mở app và bắt đầu lượt kế tiếp. Mở app từ biểu tượng không tự chạy. Bấm nút tên app để đóng hẳn sẽ hủy lịch đang chờ.
 
 Lần đầu mở app, Android sẽ hỏi quyền thông báo. Sau khi cấp quyền, app mở thẳng trang cài đặt thông báo của URL m3u8 để kiểm tra mục **URL m3u8 Scan**. Android 12 trở lên có thể hỏi thêm quyền **Alarms & reminders**; nên bật quyền này để thông báo theo đúng mốc giờ khi màn hình khóa. Nếu không bật, Android có thể trì hoãn thông báo do chế độ tiết kiệm pin.
 

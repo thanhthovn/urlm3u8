@@ -30,6 +30,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputType;
@@ -295,6 +296,7 @@ public final class MainActivity extends Activity {
     private String lastBabySharkResult;
     private int lastBabySharkResultColor = MUTED;
     private boolean runNextBabySharkFromNotification;
+    private static MainActivity foregroundActivity;
 
     private final Runnable babySharkTick = () -> {
         if (!activityResumed || isFinishing() || isDestroyed()) {
@@ -1487,6 +1489,29 @@ public final class MainActivity extends Activity {
             return;
         }
         runBabySharkNow(true);
+    }
+
+    static boolean tryStartScheduledRunWhileVisible(Context context) {
+        MainActivity activity = foregroundActivity;
+        if (activity == null || !activity.activityResumed || activity.isFinishing()
+            || activity.isDestroyed()) {
+            return false;
+        }
+        PowerManager power = context.getSystemService(PowerManager.class);
+        if (power != null && !power.isInteractive()) {
+            return false;
+        }
+        activity.handler.post(() -> {
+            if (!activity.activityResumed || activity.isFinishing() || activity.isDestroyed()
+                || !activity.babySharkEnabled()) {
+                return;
+            }
+            activity.consumeBabySharkReminder();
+            activity.appendBabySharkStatus(
+                "Màn hình đang mở, tự bắt đầu lượt URL m3u8 Scan tiếp theo.", MINT);
+            activity.runBabySharkNow(true);
+        });
+        return true;
     }
 
     private void updateBabySharkButton() {
@@ -3788,6 +3813,9 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         activityResumed = false;
+        if (foregroundActivity == this) {
+            foregroundActivity = null;
+        }
         boolean resetBabySharkOnResume = babySharkRun;
         handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
@@ -3819,6 +3847,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         activityResumed = true;
+        foregroundActivity = this;
         if (!babySharkSessionStarted) {
             babySharkSessionStarted = true;
         }
@@ -3837,6 +3866,9 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (foregroundActivity == this) {
+            foregroundActivity = null;
+        }
         M3uCheckService.removeObserver(babySharkScanObserver);
         handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
