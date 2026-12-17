@@ -24,7 +24,7 @@ Một số link livestream có thời hạn hoặc cần phiên đăng nhập c�
 
 ### URL m3u8 Scan tự động
 
-Sau khi một lượt quét, Tunning và push hoàn tất, app hẹn giờ cho lượt kế tiếp nhưng không quét nền. Trong **Cài đặt** có lựa chọn **Hết giờ: Tự chạy khi màn hình sáng** (mặc định) hoặc **Hết giờ: Chờ thông báo**. Với lựa chọn đầu, nếu app vẫn mở trước màn hình và màn hình đang sáng thì hết giờ app tự chạy lượt mới; với lựa chọn sau, app luôn gửi thông báo và chờ người dùng chạm vào. Khi app ở nền hoặc màn hình khóa, app gửi thông báo; chạm vào thông báo để mở app và bắt đầu lượt kế tiếp. Mở app từ biểu tượng không tự chạy. Bấm nút tên app để đóng hẳn sẽ hủy lịch đang chờ.
+Sau khi một lượt quét, Tunning và push hoàn tất, app hẹn giờ cho lượt kế tiếp nhưng không quét nền. Trong **Cài đặt** có lựa chọn **Hết giờ: Tự chạy khi màn hình sáng** (mặc định) hoặc **Hết giờ: Chờ thông báo**. Với lựa chọn đầu, nếu app vẫn mở trước màn hình và màn hình đang sáng thì hết giờ app tự chạy lượt mới; trạng thái hiển thị **“Đã đặt lịch cho lượt kế tiếp…”**. Với lựa chọn sau, app gửi thông báo và hiển thị **“Đã đặt thông báo cho lượt kế tiếp…”**, chờ người dùng chạm vào. Khi app ở nền hoặc màn hình khóa, app gửi thông báo; chạm vào thông báo để mở app và bắt đầu lượt kế tiếp. Mở app từ biểu tượng không tự chạy. Bấm nút tên app để đóng hẳn sẽ hủy lịch đang chờ.
 
 Lần đầu mở app, Android sẽ hỏi quyền thông báo. Sau khi cấp quyền, app mở thẳng trang cài đặt thông báo của URL m3u8 để kiểm tra mục **URL m3u8 Scan**. Android 12 trở lên có thể hỏi thêm quyền **Alarms & reminders**; nên bật quyền này để thông báo theo đúng mốc giờ khi màn hình khóa. Nếu không bật, Android có thể trì hoãn thông báo do chế độ tiết kiệm pin.
 
