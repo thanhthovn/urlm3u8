@@ -1,6 +1,6 @@
 # Bàn giao dự án URL m3u8
 
-Cập nhật ngày 15/12/2026.
+Cập nhật ngày 17/12/2026.
 
 ## Project và repo
 
@@ -37,10 +37,10 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 - Nút thời gian có các lựa chọn **Mỗi 5 phút**, **Mỗi 1 giờ**, **Mỗi 3 giờ**, **Mỗi 6 giờ** và **Mỗi 12 giờ**; mặc định là **Mỗi 3 giờ**. Chọn xong bấm **ACTION** để bật lịch và chạy ngay lượt đầu. Có thể dừng lịch bằng STOP; màn hình chính có đồng hồ đếm ngược tới lượt kế tiếp.
 - Nếu chưa có token, lần đầu bấm **ACTION** hoặc **Nhập token GitHub** sẽ yêu cầu nhập token GitHub có quyền **Contents: Read and write**. Hộp nhập token có nút **Nhập school.txt** để chọn tệp token từ thiết bị, điền vào ô rồi bấm lưu. App lưu token mã hóa bằng Android Keystore rồi mới bắt đầu chu trình tự động; các lần sau không hỏi lại.
 - Menu **Cài đặt** có mục **Âm thanh Web: Bật/Tắt**. Lựa chọn được lưu trên thiết bị và áp dụng cho các thẻ audio/video trong WebView hiện tại cũng như các trang mở sau đó.
-- Các chu kỳ chỉ chạy khi ứng dụng đang mở và ở trên màn hình. Khi app rời màn hình hoặc bị đóng, app STOP chu trình và tắt lịch; mở lại app không tự chạy, không giữ đồng hồ “Lượt tiếp theo” và chờ người dùng bấm **ACTION**.
+- Mỗi lượt chạy khi người dùng bấm **ACTION** hoặc chạm thông báo. Sau khi quét, Tunning và push xong, app đặt một bộ hẹn giờ cho lượt kế tiếp và không tự quét nền. Có thể khóa màn hình; khi hết giờ, Android hiện thông báo cả trên màn hình khóa. Chạm thông báo sẽ mở app và bắt đầu lượt kế tiếp. App không tự chạy chỉ vì được mở lại từ biểu tượng.
 - Khi lịch đã bật, nút tròn được ẩn và STOP nhỏ màu đỏ xuất hiện. Bấm **STOP** sẽ dừng lượt đang chạy hoặc hủy lượt kế tiếp; đồng hồ đếm ngược luôn hiển thị trên màn hình chính với số lượt đã chạy ở dạng `[N] Lượt tiếp theo...`. Mục đổi thời gian bị khóa trong lúc chu trình đang chạy.
 - Mỗi lượt tự động dùng `TVThanhTho.m3u`: **Dò kênh** kiểm tra link, Tunning thử các nguồn theo thứ tự trong `idkey.tsv`, lưu bản M3U, rồi dùng token đã lưu để cập nhật `TVThanhTho.m3u` và `undone.json` trên `thanhthovn/iOSPremium`. Nút **Xem kết quả vừa chạy xong** mở hai phần tách biệt: báo cáo ở trên và M3U đã thay thế ở dưới.
-- Nếu khóa màn hình, thoát app hoặc đưa app xuống nền, lượt đang chạy sẽ STOP an toàn và lịch bị tắt. Khi mở lại app, URL m3u8 Scan xóa phiên dò dở, không giữ đồng hồ “Lượt tiếp theo” và không tự chạy; người dùng phải bật lịch rồi bấm **ACTION**. Đây là giới hạn của Tunning vì bước này dùng WebView cần màn hình Android.
+- Nếu khóa màn hình khi đang quét, lượt đang chạy sẽ STOP an toàn; không có quét nền. Nếu đã quét xong và đang đếm giờ, bộ hẹn giờ hệ thống vẫn giữ để phát thông báo. Bấm nút tên app để đóng hẳn sẽ hủy lịch và thông báo chờ. Nếu Android trì hoãn tác vụ nền/Doze, thông báo có thể trễ một chút; khi thông báo xuất hiện, người dùng vẫn phải chạm vào mới chạy.
 - Trong lúc Tunning, mỗi nguồn bắt đầu bằng dòng `Đang dò nguồn … · Đang kiểm tra`; sau đó hiện `Tên kênh : ✓ OK` màu xanh hoặc `Tên kênh : ✕ NO` màu đỏ. Dòng `Có link X/Y nguồn dò` chỉ xuất hiện sau khi toàn bộ nguồn đã hoàn tất.
 - Bản M3U sau khi cập nhật hiển thị trong khung có viền; toàn bộ block của kênh đã thay link (tên kênh và URL mới) được tô xanh lá. Danh sách link M3U8 thủ công không tự hiện lại sau chu trình.
 

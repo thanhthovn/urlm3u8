@@ -19,6 +19,7 @@
         android:usesCleartextTraffic="true" android:enableOnBackInvokedCallback="false">
         <service android:name=".M3uCheckService" android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <receiver android:name=".BabySharkAlarmReceiver" android:exported="false" />
         <activity android:name=".M3uCheckActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".MainActivity" android:exported="true"

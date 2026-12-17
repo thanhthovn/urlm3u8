@@ -2,6 +2,10 @@ package vn.url24p24.m3u8;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -148,6 +152,11 @@ public final class MainActivity extends Activity {
     private static final String BABY_SHARK_INTERVAL = "interval_minutes";
     private static final String BABY_SHARK_ENABLED = "enabled";
     private static final String BABY_SHARK_RUN_COUNT = "run_count";
+    private static final String BABY_SHARK_ALARM_AT = "next_alarm_at";
+    private static final String BABY_SHARK_ALARM_TRIGGERED = "alarm_triggered";
+    static final String BABY_SHARK_RUN_NEXT_SCAN = "run_next_scan";
+    static final String BABY_SHARK_NOTIFICATION_CHANNEL = "url_m3u8_scan_schedule";
+    static final int BABY_SHARK_NOTIFICATION_ID = 24017;
     private static final String READ_TV360_CHANNELS =
         "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
         + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
@@ -282,6 +291,7 @@ public final class MainActivity extends Activity {
     private ForLongReport lastBabySharkReport;
     private String lastBabySharkResult;
     private int lastBabySharkResultColor = MUTED;
+    private boolean runNextBabySharkFromNotification;
 
     private final Runnable babySharkTick = () -> {
         if (!activityResumed || isFinishing() || isDestroyed()) {
@@ -576,10 +586,9 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        // A new Activity instance always starts with the scan schedule off.
-        // This prevents an old persisted countdown from resuming after the
-        // app was closed or its process was recreated.
-        forceDisableBabySharkSchedule();
+        runNextBabySharkFromNotification = getIntent().getBooleanExtra(
+            BABY_SHARK_RUN_NEXT_SCAN, false);
+        resetStaleBabySharkSchedule();
         M3uCheckService.observe(babySharkScanObserver);
         buildScreen();
         address.setText(DEFAULT_BROWSER_URL);
@@ -627,6 +636,7 @@ public final class MainActivity extends Activity {
         exit.setCompoundDrawablePadding(dp(8));
         exit.setOnClickListener(view -> {
             M3uCheckService.stopCheck(this);
+            stopBabySharkScheduleAndAlarm();
             finishAndRemoveTask();
         });
         FrameLayout titleSlot = new FrameLayout(this);
@@ -1243,11 +1253,155 @@ public final class MainActivity extends Activity {
 
     private void saveBabySharkEnabled(boolean enabled) {
         babySharkPreferences().edit().putBoolean(BABY_SHARK_ENABLED, enabled).apply();
+        if (!enabled) {
+            cancelBabySharkReminder();
+        }
         updateBabySharkButton();
     }
 
-    private void forceDisableBabySharkSchedule() {
-        babySharkPreferences().edit().putBoolean(BABY_SHARK_ENABLED, false).commit();
+    private void resetStaleBabySharkSchedule() {
+        SharedPreferences preferences = babySharkPreferences();
+        if (preferences.getBoolean(BABY_SHARK_ENABLED, false)
+            && preferences.getLong(BABY_SHARK_ALARM_AT, 0) <= 0) {
+            preferences.edit().putBoolean(BABY_SHARK_ENABLED, false).apply();
+        }
+    }
+
+    private PendingIntent babySharkAlarmIntent() {
+        Intent intent = new Intent(this, BabySharkAlarmReceiver.class)
+            .setAction(BabySharkAlarmReceiver.ACTION_ALARM);
+        return PendingIntent.getBroadcast(this, BABY_SHARK_NOTIFICATION_ID, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private PendingIntent babySharkNotificationIntent() {
+        Intent intent = new Intent(this, MainActivity.class)
+            .putExtra(BABY_SHARK_RUN_NEXT_SCAN, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, BABY_SHARK_NOTIFICATION_ID, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private void ensureBabySharkNotificationChannel() {
+        if (Build.VERSION.SDK_INT < 26) {
+            return;
+        }
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null) {
+            return;
+        }
+        NotificationChannel channel = new NotificationChannel(BABY_SHARK_NOTIFICATION_CHANNEL,
+            "URL m3u8 Scan", NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription("Thông báo khi đến lượt URL m3u8 Scan tiếp theo");
+        channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+        manager.createNotificationChannel(channel);
+    }
+
+    private void requestBabySharkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"},
+                BABY_SHARK_NOTIFICATION_ID);
+        }
+    }
+
+    private void scheduleBabySharkReminder() {
+        cancelBabySharkReminder(false);
+        int interval = babySharkInterval();
+        if (!babySharkEnabled() || interval <= 0 || interval == BABY_SHARK_OFF) {
+            babySharkNextRunAt = 0;
+            updateBabySharkCountdown();
+            return;
+        }
+        if (interval == BABY_SHARK_ON_OPEN) {
+            babySharkNextRunAt = 0;
+            babySharkPreferences().edit()
+                .putLong(BABY_SHARK_ALARM_AT, 0)
+                .putBoolean(BABY_SHARK_ALARM_TRIGGERED, false)
+                .apply();
+            updateBabySharkCountdown();
+            return;
+        }
+        long triggerAt = System.currentTimeMillis()
+            + TimeUnit.MINUTES.toMillis(interval);
+        babySharkPreferences().edit()
+            .putLong(BABY_SHARK_ALARM_AT, triggerAt)
+            .putBoolean(BABY_SHARK_ALARM_TRIGGERED, false)
+            .apply();
+        ensureBabySharkNotificationChannel();
+        requestBabySharkNotificationPermission();
+        AlarmManager alarm = getSystemService(AlarmManager.class);
+        if (alarm != null) {
+            PendingIntent pending = babySharkAlarmIntent();
+            if (Build.VERSION.SDK_INT >= 23) {
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+            } else {
+                alarm.set(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+            }
+        }
+        restoreBabySharkReminderUi();
+        updateBabySharkCountdown();
+    }
+
+    private void restoreBabySharkReminderUi() {
+        babySharkNextRunAt = 0;
+        long triggerAt = babySharkPreferences().getLong(BABY_SHARK_ALARM_AT, 0);
+        if (activityResumed && babySharkEnabled() && triggerAt > System.currentTimeMillis()
+            && !babySharkPreferences().getBoolean(BABY_SHARK_ALARM_TRIGGERED, false)) {
+            babySharkNextRunAt = SystemClock.elapsedRealtime()
+                + (triggerAt - System.currentTimeMillis());
+            handler.removeCallbacks(babySharkCountdownTick);
+            handler.post(babySharkCountdownTick);
+        }
+    }
+
+    private void cancelBabySharkReminder() {
+        cancelBabySharkReminder(true);
+    }
+
+    private void cancelBabySharkReminder(boolean clearState) {
+        handler.removeCallbacks(babySharkTick);
+        handler.removeCallbacks(babySharkCountdownTick);
+        babySharkNextRunAt = 0;
+        AlarmManager alarm = getSystemService(AlarmManager.class);
+        if (alarm != null) {
+            alarm.cancel(babySharkAlarmIntent());
+        }
+        if (clearState) {
+            babySharkPreferences().edit()
+                .putLong(BABY_SHARK_ALARM_AT, 0)
+                .putBoolean(BABY_SHARK_ALARM_TRIGGERED, false)
+                .apply();
+        }
+    }
+
+    private void consumeBabySharkReminder() {
+        cancelBabySharkReminder();
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) {
+            manager.cancel(BABY_SHARK_NOTIFICATION_ID);
+        }
+    }
+
+    private void stopBabySharkScheduleAndAlarm() {
+        saveBabySharkEnabled(false);
+        cancelBabySharkReminder();
+    }
+
+    private void startNotificationRequestedBabySharkRun() {
+        if (!runNextBabySharkFromNotification || !activityResumed) {
+            return;
+        }
+        runNextBabySharkFromNotification = false;
+        consumeBabySharkReminder();
+        if (!babySharkEnabled()) {
+            appendBabySharkStatus("Lịch URL m3u8 Scan đã tắt.", ALERT);
+            updateBabySharkCountdown();
+            return;
+        }
+        runBabySharkNow(true);
     }
 
     private void updateBabySharkButton() {
@@ -1292,14 +1446,7 @@ public final class MainActivity extends Activity {
     private void scheduleBabySharkTick() {
         handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
-        babySharkNextRunAt = 0;
-        int interval = babySharkInterval();
-        if (activityResumed && babySharkEnabled() && interval > 0) {
-            long delay = TimeUnit.MINUTES.toMillis(interval);
-            babySharkNextRunAt = SystemClock.elapsedRealtime() + delay;
-            handler.postDelayed(babySharkTick, delay);
-            handler.post(babySharkCountdownTick);
-        }
+        restoreBabySharkReminderUi();
         updateBabySharkCountdown();
     }
 
@@ -1376,7 +1523,7 @@ public final class MainActivity extends Activity {
         hideManualResultsAfterBabyShark = false;
         setMaintenanceBusy(false);
         showStatus(message, color);
-        scheduleBabySharkTick();
+        scheduleBabySharkReminder();
     }
 
     private void stopBabyShark(String message, int color) {
@@ -1421,6 +1568,16 @@ public final class MainActivity extends Activity {
         }
         if (interval == BABY_SHARK_ON_OPEN) {
             babySharkCountdownView.setText(runPrefix + "Lượt tiếp theo: khi mở app.");
+            return;
+        }
+        if (babySharkPreferences().getBoolean(BABY_SHARK_ALARM_TRIGGERED, false)) {
+            babySharkCountdownView.setText(runPrefix
+                + "Đã đến giờ — chạm thông báo để chạy lượt tiếp theo.");
+            return;
+        }
+        if (babySharkNextRunAt <= 0) {
+            babySharkCountdownView.setText(runPrefix
+                + "Đang chờ thông báo cho lượt tiếp theo.");
             return;
         }
         long remaining = Math.max(0, babySharkNextRunAt - SystemClock.elapsedRealtime());
@@ -3543,12 +3700,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         activityResumed = false;
-        boolean resetBabySharkOnResume = babySharkRun || babySharkEnabled();
+        boolean resetBabySharkOnResume = babySharkRun;
         handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
-        forceDisableBabySharkSchedule();
         updateBabySharkButton();
         if (babySharkRun) {
+            saveBabySharkEnabled(false);
             stopBabyShark("URL m3u8 Scan tạm dừng khi ứng dụng rời màn hình.", MUTED);
         } else {
             stopAutoScan("Đã dừng dò kênh.", MUTED);
@@ -3577,10 +3734,17 @@ public final class MainActivity extends Activity {
         if (!babySharkSessionStarted) {
             babySharkSessionStarted = true;
         }
-        // Reopening the app never resumes the previous scan or countdown.
-        // A new cycle starts only after the user enables the schedule again
-        // and taps ACTION.
         scheduleBabySharkTick();
+        handler.post(this::startNotificationRequestedBabySharkRun);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent.getBooleanExtra(BABY_SHARK_RUN_NEXT_SCAN, false)) {
+            runNextBabySharkFromNotification = true;
+            handler.post(this::startNotificationRequestedBabySharkRun);
+        }
     }
 
     @Override protected void onDestroy() {
