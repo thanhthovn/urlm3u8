@@ -19,7 +19,7 @@ Một số link livestream có thời hạn hoặc cần phiên đăng nhập c�
 ### Sửa playlist với URL m3u8 Scan
 
 1. Màn hình chính có nút ngang **ACTION** ở giữa để kiểm tra `TVThanhTho.m3u`; góc phải trên là nút **Cài đặt** để chọn thời gian, giao diện Web, User-Agent, âm thanh và token.
-2. App tự đọc balance, Tunning các kênh lỗi và cập nhật bản M3U.
+2. App tự đọc balance, Tunning các kênh lỗi và cập nhật bản M3U. Khi Dò kênh xong, tiến trình hiển thị thời gian thực hiện theo giây.
 3. Với playlist `TVThanhTho.m3u`, app dùng token đã lưu để Push đồng thời `TVThanhTho.m3u` và `undone.json` lên GitHub rồi báo kết quả. Nếu không có URL M3U mới, chu trình tự động vẫn cập nhật `undone.json` để danh sách lỗi không bị cũ. Khi cần, có thể mở lại bản M3U hoàn chỉnh từ báo cáo.
 
 ### URL m3u8 Scan tự động

@@ -48,6 +48,8 @@ public final class M3uCheckService extends Service {
         String error;
         int passed;
         int failed;
+        private final long startedAt = SystemClock.elapsedRealtime();
+        private long durationMillis;
 
         Scan(int id, String sourceUrl) {
             this.id = id;
@@ -60,6 +62,12 @@ public final class M3uCheckService extends Service {
 
         boolean savingBalance() {
             return running && !channels.isEmpty() && completed() == channels.size();
+        }
+
+        long durationSeconds() {
+            long elapsed = durationMillis > 0
+                ? durationMillis : SystemClock.elapsedRealtime() - startedAt;
+            return Math.max(0, (elapsed + 999) / 1000);
         }
     }
 
@@ -265,6 +273,7 @@ public final class M3uCheckService extends Service {
             scan.running = false;
             scan.cancelled = cancelled;
             scan.error = error;
+            scan.durationMillis = Math.max(0, SystemClock.elapsedRealtime() - scan.startedAt);
             notifyObservers();
         }
         releaseResources();

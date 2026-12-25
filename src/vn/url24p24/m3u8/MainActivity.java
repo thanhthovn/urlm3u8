@@ -336,7 +336,8 @@ public final class MainActivity extends Activity {
             return;
         }
         appendBabySharkStatus("Dò kênh hoàn tất: " + scan.passed + " OK, " + scan.failed
-            + " kênh lỗi. Đang tải balance.json và idkey.tsv…", MUTED);
+            + " kênh lỗi · Thời gian: " + scan.durationSeconds()
+            + " giây. Đang tải balance.json và idkey.tsv…", MUTED);
         maintenanceWorker.execute(() -> {
             try {
                 PlaylistMaintenance.Balance balance = PlaylistMaintenance.loadBalance(this);
