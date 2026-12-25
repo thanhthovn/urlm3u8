@@ -1024,10 +1024,10 @@ public final class MainActivity extends Activity {
         }
         Button theme = action(isMacOsLightTheme()
             ? "Giao diện: MacOS sáng"
-            : "Giao diện: Tối", false);
+            : "Giao diện: Xanh quân đội", false);
         theme.setContentDescription(isMacOsLightTheme()
             ? "Đang dùng giao diện MacOS sáng, chạm để đổi"
-            : "Đang dùng giao diện tối, chạm để bật giao diện MacOS sáng");
+            : "Đang dùng giao diện Xanh quân đội, chạm để bật giao diện MacOS sáng");
         Button browserMode = action("Yêu cầu trang web cho máy tính", false);
         updateBrowserModeSettingButton(browserMode);
         Button userAgent = action("Trình duyệt: " + webUserAgentLabel(), false);
