@@ -2420,6 +2420,9 @@ public final class MainActivity extends Activity {
             .setTitle(fileName)
             .setView(content)
             .setNegativeButton("Đóng", null);
+        if (githubSource) {
+            builder.setNeutralButton("Mở RAW", null);
+        }
         if (pushResult != null) {
             LinearLayout heading = new LinearLayout(this);
             heading.setOrientation(LinearLayout.VERTICAL);
@@ -2445,6 +2448,10 @@ public final class MainActivity extends Activity {
         });
         if (canRetryPush) {
             preview.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> askGitHubToken(preview, report));
+        }
+        if (githubSource) {
+            preview.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view ->
+                openInDefaultBrowser(PlaylistMaintenance.SOURCE_URL));
         }
         if (preview.getWindow() != null) {
             preview.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.96f),
