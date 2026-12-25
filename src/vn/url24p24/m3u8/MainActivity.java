@@ -2018,6 +2018,8 @@ public final class MainActivity extends Activity {
 
     private LinearLayout addReportTotals(LinearLayout content) {
         LinearLayout totals = new LinearLayout(this);
+        int sidePadding = Math.round(getResources().getDisplayMetrics().widthPixels * 0.10f);
+        totals.setPadding(sidePadding, 0, sidePadding, 0);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(10);
         params.bottomMargin = dp(10);
@@ -2029,8 +2031,8 @@ public final class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
-        card.setMinimumHeight(dp(74));
-        card.setPadding(dp(4), dp(6), dp(4), dp(6));
+        card.setMinimumHeight(dp(60));
+        card.setPadding(dp(4), dp(4), dp(4), dp(4));
         card.setBackground(rounded(PANEL, BORDER));
         TextView value = label(Integer.toString(count), 20, color);
         value.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -2041,7 +2043,7 @@ public final class MainActivity extends Activity {
         caption.setMaxLines(2);
         caption.setIncludeFontPadding(false);
         card.addView(caption, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1f);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(60), 1f);
         params.setMarginStart(totals.getChildCount() == 0 ? 0 : dp(6));
         totals.addView(card, params);
     }
@@ -2368,9 +2370,6 @@ public final class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(12), dp(10), dp(12), dp(10));
         box.setBackground(rounded(PANEL, BORDER));
-        TextView title = label("Báo cáo lần chạy", 15, TEXT);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        box.addView(title, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout totals = addReportTotals(box);
         addReportTotal(totals, "Kênh lỗi", report.failed, TEXT);
         addReportTotal(totals, "✓ Sửa được", report.changes.size(), MINT);
