@@ -1305,6 +1305,10 @@ public final class MainActivity extends Activity {
         Button save = action(startAfterSave ? "Lưu và START" : "Lưu token", true);
         Button school = action("Nhập school.txt", false);
         Button cancel = action("Hủy", false);
+        save.setTextColor(Color.rgb(210, 45, 40));
+        save.setBackground(rounded(MOBILE_BUTTON_COLOR, Color.rgb(70, 180, 95)));
+        school.setTextColor(Color.rgb(18, 35, 58));
+        school.setBackground(rounded(SETTINGS_BUTTON_COLOR, SETTINGS_BUTTON_COLOR));
         content.addView(save, new LinearLayout.LayoutParams(-1, dp(44)));
         content.addView(school, new LinearLayout.LayoutParams(-1, dp(44)));
         content.addView(cancel, new LinearLayout.LayoutParams(-1, dp(44)));
