@@ -1823,7 +1823,7 @@ public final class MainActivity extends Activity {
         long durationSeconds = Math.max(0, (SystemClock.elapsedRealtime()
             - babySharkRunStartedAt + 999) / 1000);
         if (color == ALERT) {
-            message = "Scan lỗi. Thời gian thực hiện " + durationSeconds + " giây. " + message;
+            message = "Scan lỗi. Thời gian thực hiện " + durationSeconds + "s. " + message;
         } else {
             String detail = manualRun
                 ? "Hãy xem kết quả và Push thủ công nếu muốn."
@@ -1831,7 +1831,7 @@ public final class MainActivity extends Activity {
                     ? "Đã cập nhật undone.json."
                     : "Đã cập nhật GitHub.";
             message = "Scan hoàn tất. Thời gian thực hiện " + durationSeconds
-                + " giây. Sửa được " + report.changes.size() + " kênh. " + detail;
+                + "s. Sửa được " + report.changes.size() + " kênh. " + detail;
         }
         String result = message;
         int resultColor = color;

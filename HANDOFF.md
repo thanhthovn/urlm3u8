@@ -62,7 +62,7 @@ App viết bằng Java, package `vn.url24p24.m3u8`. Công cụ build gồm JDK 1
 
 ### Quy tắc hiển thị trạng thái
 
-- Ở bước **Dò kênh** ban đầu, mỗi kênh được ghi một dòng `Tên kênh : ✓ OK` hoặc `Tên kênh : ✕ NO`; sau khi hết danh sách mới ghi dòng tổng kết `Dò kênh hoàn tất`. Khi cả lượt Scan kết thúc, dòng cuối có dạng `Scan hoàn tất. Thời gian thực hiện X giây. Sửa được Y kênh.`; X tính từ lúc bắt đầu Dò kênh đến khi Tunning, lưu M3U và cập nhật GitHub xong.
+- Ở bước **Dò kênh** ban đầu, mỗi kênh được ghi một dòng `Tên kênh : ✓ OK` hoặc `Tên kênh : ✕ NO`; sau khi hết danh sách mới ghi dòng tổng kết `Dò kênh hoàn tất`. Khi cả lượt Scan kết thúc, dòng cuối có dạng `Scan hoàn tất. Thời gian thực hiện Xs. Sửa được Y kênh.`; X tính từ lúc bắt đầu Dò kênh đến khi Tunning, lưu M3U và cập nhật GitHub xong.
 - `Đang dò nguồn N/T · Tên kênh · Đang kiểm tra`: đang mở/kiểm tra nguồn hiện tại.
 - `Tên kênh : ✓ OK`: nguồn vừa kiểm tra có link phát được; màu xanh.
 - `Tên kênh : ✕ NO`: nguồn vừa kiểm tra không dùng được; màu đỏ.
