@@ -1015,7 +1015,12 @@ public final class MainActivity extends Activity {
         int current = babySharkInterval();
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(8), dp(18), dp(4));
+        content.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        TextView title = label("Cài đặt URL m3u8 Scan", 19, TEXT);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setPadding(dp(4), 0, dp(4), dp(10));
+        content.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         Button time = action("Chu trình Scan: " + babySharkLabel(current), false);
         time.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(current));
@@ -1039,18 +1044,23 @@ public final class MainActivity extends Activity {
             : "Âm thanh Web đang tắt, chạm để bật");
         Button token = action("Nhập token GitHub", false);
         token.setContentDescription("Nhập token GitHub");
-        content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(theme, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(userAgent, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(audio, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(token, new LinearLayout.LayoutParams(-1, dp(46)));
+        Button[] settingsButtons = {time, theme, browserMode, userAgent, audio, token};
+        for (Button setting : settingsButtons) {
+            content.addView(setting, new LinearLayout.LayoutParams(-1, dp(46)));
+            if (setting != token) {
+                Space gap = new Space(this);
+                content.addView(gap, new LinearLayout.LayoutParams(1, dp(6)));
+            }
+        }
+        Space footerGap = new Space(this);
+        content.addView(footerGap, new LinearLayout.LayoutParams(1, dp(8)));
+        Button close = action("Đóng", false);
+        content.addView(close, new LinearLayout.LayoutParams(-1, dp(42)));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Cài đặt URL m3u8 Scan")
             .setView(content)
-            .setNegativeButton("Đóng", null)
             .create();
+        close.setOnClickListener(view -> dialog.dismiss());
         time.setOnClickListener(view -> openBabySharkTimeSettings(time));
         theme.setOnClickListener(view -> {
             if (babySharkRun || maintenanceBusy) {
@@ -1082,6 +1092,11 @@ public final class MainActivity extends Activity {
         });
         token.setOnClickListener(view -> askBabySharkToken(babySharkInterval(), false, false));
         dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(rounded(BACKGROUND, BORDER));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private LinearLayout buildBabySharkPanel() {
