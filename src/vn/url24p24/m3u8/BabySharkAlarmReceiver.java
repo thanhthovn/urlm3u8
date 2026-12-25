@@ -9,7 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 
-/** Posts a reminder only. The scan starts after the user taps the notification. */
+/** Posts the reminder and lets a visible MainActivity start the next scan immediately. */
 public final class BabySharkAlarmReceiver extends BroadcastReceiver {
     static final String ACTION_ALARM = "vn.url24p24.m3u8.BABY_SHARK_ALARM";
 
@@ -22,10 +22,10 @@ public final class BabySharkAlarmReceiver extends BroadcastReceiver {
             || preferences.getLong("next_alarm_at", 0) <= 0) {
             return;
         }
-        if (MainActivity.tryStartScheduledRunWhileVisible(context)) {
-            return;
+        boolean autoStarted = MainActivity.tryStartScheduledRunWhileVisible(context);
+        if (!autoStarted) {
+            preferences.edit().putBoolean("alarm_triggered", true).apply();
         }
-        preferences.edit().putBoolean("alarm_triggered", true).apply();
         if (Build.VERSION.SDK_INT >= 33
             && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -49,9 +49,13 @@ public final class BabySharkAlarmReceiver extends BroadcastReceiver {
         Notification notification = builder
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle("URL m3u8 Scan")
-            .setContentText("Đã đến giờ chạy lượt quét tiếp theo. Chạm để bắt đầu.")
+            .setContentText(autoStarted
+                ? "Đã đến giờ; lượt tiếp theo đang tự bắt đầu trong app."
+                : "Đã đến giờ chạy lượt quét tiếp theo. Chạm để bắt đầu.")
             .setStyle(new Notification.BigTextStyle()
-                .bigText("Đã đến giờ chạy lượt URL m3u8 Scan tiếp theo. Chạm thông báo để mở app và bắt đầu."))
+                .bigText(autoStarted
+                    ? "Đã đến giờ; lượt URL m3u8 Scan tiếp theo đang tự bắt đầu trong app đang mở."
+                    : "Đã đến giờ chạy lượt URL m3u8 Scan tiếp theo. Chạm thông báo để mở app và bắt đầu."))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)

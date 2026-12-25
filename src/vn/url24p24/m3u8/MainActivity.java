@@ -163,7 +163,6 @@ public final class MainActivity extends Activity {
     static final int BABY_SHARK_NOTIFICATION_ID = 24017;
     private static final String BABY_SHARK_NOTIFICATION_PROMPTED = "notification_prompted";
     private static final String BABY_SHARK_EXACT_ALARM_PROMPTED = "exact_alarm_prompted";
-    private static final String BABY_SHARK_AUTO_RUN_VISIBLE = "auto_run_visible";
     private static final String READ_TV360_CHANNELS =
         "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
         + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
@@ -1024,8 +1023,6 @@ public final class MainActivity extends Activity {
         if (babySharkRun) {
             time.setContentDescription("Không thể đổi Chu trình Scan khi đang chạy");
         }
-        Button notificationMode = action(notificationModeLabel(), false);
-        notificationMode.setContentDescription(notificationModeDescription());
         Button theme = action(isMacOsLightTheme()
             ? "Giao diện: MacOS sáng"
             : "Giao diện: Tối", false);
@@ -1043,7 +1040,6 @@ public final class MainActivity extends Activity {
         Button token = action("Nhập token GitHub", false);
         token.setContentDescription("Nhập token GitHub");
         content.addView(time, new LinearLayout.LayoutParams(-1, dp(46)));
-        content.addView(notificationMode, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(theme, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(browserMode, new LinearLayout.LayoutParams(-1, dp(46)));
         content.addView(userAgent, new LinearLayout.LayoutParams(-1, dp(46)));
@@ -1056,14 +1052,6 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Đóng", null)
             .create();
         time.setOnClickListener(view -> openBabySharkTimeSettings(time));
-        notificationMode.setOnClickListener(view -> {
-            if (babySharkEnabled() || babySharkRun) {
-                saveBabySharkEnabled(false);
-                stopBabyShark("Đã dừng lịch để đổi Chế độ thông báo. Hãy bấm ACTION để chạy lại.", MUTED);
-            }
-            saveBabySharkAutoRunVisible(!babySharkAutoRunVisible());
-            dialog.dismiss();
-        });
         theme.setOnClickListener(view -> {
             if (babySharkRun || maintenanceBusy) {
                 Toast.makeText(this, "Hãy đổi giao diện khi chu trình đã dừng.",
@@ -1345,24 +1333,6 @@ public final class MainActivity extends Activity {
         return babySharkPreferences().getBoolean(BABY_SHARK_ENABLED, false);
     }
 
-    private boolean babySharkAutoRunVisible() {
-        return babySharkPreferences().getBoolean(BABY_SHARK_AUTO_RUN_VISIBLE, true);
-    }
-
-    private String notificationModeLabel() {
-        return "Chế độ thông báo: " + (babySharkAutoRunVisible() ? "Tắt" : "Bật");
-    }
-
-    private String notificationModeDescription() {
-        return babySharkAutoRunVisible()
-            ? "Chế độ thông báo đang tắt; hết giờ sẽ tự chạy khi app mở và màn hình sáng"
-            : "Chế độ thông báo đang bật; hết giờ sẽ chờ người dùng chạm thông báo";
-    }
-
-    private void saveBabySharkAutoRunVisible(boolean enabled) {
-        babySharkPreferences().edit().putBoolean(BABY_SHARK_AUTO_RUN_VISIBLE, enabled).apply();
-    }
-
     private void saveBabySharkEnabled(boolean enabled) {
         babySharkPreferences().edit().putBoolean(BABY_SHARK_ENABLED, enabled).apply();
         if (!enabled) {
@@ -1483,10 +1453,8 @@ public final class MainActivity extends Activity {
             }
             maybeRequestExactAlarmAccess(alarm);
         }
-        String reminderLabel = babySharkAutoRunVisible()
-            ? "Đã đặt lịch cho lượt kế tiếp sau "
-            : "Đã đặt thông báo cho lượt kế tiếp sau ";
-        appendBabySharkStatus(reminderLabel + babySharkLabel(interval) + ".", MINT);
+        appendBabySharkStatus("Đã đặt lịch cho lượt kế tiếp sau "
+            + babySharkLabel(interval) + ".", MINT);
         restoreBabySharkReminderUi();
         updateBabySharkCountdown();
     }
@@ -1598,15 +1566,11 @@ public final class MainActivity extends Activity {
         if (power != null && !power.isInteractive()) {
             return false;
         }
-        if (!activity.babySharkAutoRunVisible()) {
-            return false;
-        }
         activity.handler.post(() -> {
             if (!activity.activityResumed || activity.isFinishing() || activity.isDestroyed()
                 || !activity.babySharkEnabled()) {
                 return;
             }
-            activity.consumeBabySharkReminder();
             activity.appendBabySharkStatus(
                 "Màn hình đang mở, tự bắt đầu lượt URL m3u8 Scan tiếp theo.", MINT);
             activity.runBabySharkNow(true);
