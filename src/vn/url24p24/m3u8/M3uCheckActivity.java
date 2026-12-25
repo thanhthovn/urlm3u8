@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -23,7 +22,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public final class M3uCheckActivity extends Activity {
-    static final String EXTRA_OVERTHINKING_SCAN_ID = "overthinking_scan_id";
     private static final String ASKED_NOTIFICATIONS = "asked_notifications";
     private static final int BACKGROUND = 0xff101815;
     private static final int TEXT = 0xfff1fbf6;
@@ -123,18 +121,6 @@ public final class M3uCheckActivity extends Activity {
 
     private void refreshResults() {
         scan = M3uCheckService.latestScan();
-        int requestedScanId = getIntent().getIntExtra(EXTRA_OVERTHINKING_SCAN_ID, 0);
-        if (requestedScanId != 0) {
-            if (scan == null || scan.id != requestedScanId) {
-                finish();
-                return;
-            }
-            if (!scan.running) {
-                setResult(RESULT_OK, new Intent().putExtra(EXTRA_OVERTHINKING_SCAN_ID, scan.id));
-                finish();
-                return;
-            }
-        }
         boolean running = scan != null && scan.running;
         boolean saving = scan != null && scan.savingBalance();
         stop.setVisibility(running && !saving ? View.VISIBLE : View.INVISIBLE);

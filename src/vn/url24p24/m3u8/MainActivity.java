@@ -39,7 +39,6 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -57,7 +56,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.AbsListView;
-import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -115,7 +113,6 @@ public final class MainActivity extends Activity {
     private static final int RESULT_HANDLE_WIDTH = 48;
     private static final int RESULT_ACTIONS_WIDTH = 48;
     private static final int MOBILE_BUTTON_COLOR = 0xffffd34e;
-    private static final int DESKTOP_BUTTON_COLOR = 0xffff9348;
     private static final int PLAY_ICON_COLOR = 0xffb98aff;
     private static final int SETTINGS_BUTTON_COLOR = 0xffc8a7ff;
     private static final String DEFAULT_BROWSER_URL = "https://tv360.vn/";
@@ -149,28 +146,17 @@ public final class MainActivity extends Activity {
     private static final int SCAN_CHANNEL_TIMEOUT = 15000;
     private static final int MAX_BALONG_CANDIDATES = 3;
     private static final int OPEN_GITHUB_TOKEN_FILE = 201;
-    private static final int OVERTHINKING_SCAN = 202;
-    private static final int BABY_SHARK_OFF = 0;
-    private static final int BABY_SHARK_ON_OPEN = -1;
     private static final int BABY_SHARK_DEFAULT_INTERVAL = 180;
     private static final String BABY_SHARK_PREFS = "baby_shark";
     private static final String BABY_SHARK_INTERVAL = "interval_minutes";
     private static final String BABY_SHARK_ENABLED = "enabled";
     private static final String BABY_SHARK_ALARM_AT = "next_alarm_at";
     private static final String BABY_SHARK_ALARM_TRIGGERED = "alarm_triggered";
-    static final String BABY_SHARK_RUN_NEXT_SCAN = "run_next_scan";
+    static final String REMINDER_AT = "scan_reminder_at";
     static final String BABY_SHARK_NOTIFICATION_CHANNEL = "url_m3u8_scan_schedule";
     static final int BABY_SHARK_NOTIFICATION_ID = 24017;
     private static final String BABY_SHARK_NOTIFICATION_PROMPTED = "notification_prompted";
     private static final String BABY_SHARK_EXACT_ALARM_PROMPTED = "exact_alarm_prompted";
-    private static final String READ_TV360_CHANNELS =
-        "(() => Array.from(document.querySelectorAll('a[href][aria-label]'))"
-        + ".filter(link => link.origin === location.origin && /^\\/tv\\/[^/]+\\/?$/.test(link.pathname))"
-        + ".map(link => [link.getAttribute('aria-label').trim(), link.href])"
-        + ".filter(([name, href]) => {"
-        + " const params = new URL(href).searchParams;"
-        + " return name && params.has('ch') && (!params.has('c') || params.get('c') === '0');"
-        + "}))()";
     private static final String PLAY_TV360_CHANNEL =
         "(() => {"
         + "const player = document.querySelector('#tv360-video-player, #videojs-wrapper');"
@@ -187,15 +173,6 @@ public final class MainActivity extends Activity {
         + "const videos = document.querySelectorAll('video');"
         + "if (videos.length === 1 && videos[0].paused) videos[0].play().catch(() => {});"
         + "})()";
-    private static final String CLICK_TV360_CHANNEL =
-        "href => {"
-        + "const card = Array.from(document.querySelectorAll('a[href][aria-label]'))"
-        + ".find(link => link.href === href && link.origin === location.origin);"
-        + "if (!card) return false;"
-        + "card.click();"
-        + "return true;"
-        + "}";
-
     private static final String READ_MEDIA_URLS =
         "(() => {"
         + "const last = window.__urlM3u8Scan || { time: 0, sources: [] };"
@@ -258,7 +235,6 @@ public final class MainActivity extends Activity {
     private ProgressBar progress;
     private EditText address;
     private boolean desktopMode = true;
-    private Button autoScanButton;
     private Button babySharkButton;
     private boolean maintenanceBusy;
     private EditText gitHubTokenField;
@@ -273,9 +249,9 @@ public final class MainActivity extends Activity {
     private boolean pageFailed;
     private boolean openedPage;
     private boolean activityResumed;
-    private boolean babySharkSessionStarted;
     private boolean babySharkRun;
-    private boolean babySharkManualRun;
+    // Owned by the UI thread. Workers retain their own run identity until completion.
+    private volatile Object activeRun;
     private boolean hideManualResultsAfterBabyShark;
     private int babySharkScanId;
     private boolean babySharkScanHandled;
@@ -289,7 +265,6 @@ public final class MainActivity extends Activity {
     private Button babySharkBeginButton;
     private Button babySharkStopButton;
     private FrameLayout babySharkBeginSlot;
-    private Button babySharkTimeButton;
     private Button babySharkResultButton;
     private final ArrayList<String> babySharkStatusLog = new ArrayList<>();
     private final ArrayList<Integer> babySharkStatusColors = new ArrayList<>();
@@ -298,15 +273,8 @@ public final class MainActivity extends Activity {
     private ForLongReport lastBabySharkReport;
     private String lastBabySharkResult;
     private int lastBabySharkResultColor = MUTED;
-    private boolean runNextBabySharkFromNotification;
+    private long requestedReminderAt;
     private static MainActivity foregroundActivity;
-
-    private final Runnable babySharkTick = () -> {
-        if (!activityResumed || isFinishing() || isDestroyed()) {
-            return;
-        }
-        runBabySharkNow(false);
-    };
 
     private final Runnable babySharkCountdownTick = new Runnable() {
         @Override public void run() {
@@ -337,11 +305,13 @@ public final class MainActivity extends Activity {
         }
         appendBabySharkStatus("Dò kênh hoàn tất: " + scan.passed + " OK, " + scan.failed
             + " kênh lỗi. Đang tải balance.json và idkey.tsv…", MUTED);
+        Object run = activeRun;
         maintenanceWorker.execute(() -> {
+            if (activeRun != run) return;
             try {
                 PlaylistMaintenance.Balance balance = PlaylistMaintenance.loadBalance(this);
                 if (balance.failures.isEmpty()) {
-                    completeBabySharkWithoutTunning(balance.sourceUrl, Collections.emptyList(), null);
+                    completeBabySharkWithoutTunning(run, balance.sourceUrl, Collections.emptyList(), null);
                     return;
                 }
                 List<PlaylistMaintenance.Failure> failures = balance.failures;
@@ -351,17 +321,17 @@ public final class MainActivity extends Activity {
                 Tv360ChannelIndex reference = Tv360Reference.loadIndex();
                 TvScan repairScan = buildBaLongScan(balance.sourceUrl, failures, reference);
                 if (repairScan.channels.isEmpty()) {
-                    completeBabySharkWithoutTunning(balance.sourceUrl, failures, reference);
+                    completeBabySharkWithoutTunning(run, balance.sourceUrl, failures, reference);
                     return;
                 }
                 runOnUiThread(() -> {
-                    if (!babySharkRun || !activityResumed || isFinishing() || isDestroyed()) {
+                    if (activeRun != run || !activityResumed || isFinishing() || isDestroyed()) {
                         return;
                     }
                     startBaLongScan(repairScan);
                 });
-            } catch (IOException error) {
-                finishBabyShark("URL m3u8 Scan không đọc được dữ liệu Tunning: " + error.getMessage(), ALERT);
+            } catch (IOException | RuntimeException error) {
+                failScan(run, error);
             }
         });
     };
@@ -395,10 +365,6 @@ public final class MainActivity extends Activity {
         final String host;
         final String referenceKey;
 
-        ScanChannel(String name, String url, String pageKey) {
-            this(name, url, pageKey, null);
-        }
-
         ScanChannel(String name, String url, String pageKey, String referenceKey) {
             this.name = name;
             this.url = url;
@@ -412,11 +378,8 @@ public final class MainActivity extends Activity {
 
     private static final class TvScan {
         final ArrayList<ScanChannel> channels = new ArrayList<>();
-        final Set<String> previousUrls = new HashSet<>();
         int index;
-        int found;
         Runnable timer;
-        Runnable fallback;
         Repair repair;
 
         ScanChannel target() {
@@ -527,11 +490,11 @@ public final class MainActivity extends Activity {
                         showPageReady();
                     }
                     TvScan scan = autoScan;
-                    if (scan != null && scan.repair != null && !isCurrentScanTarget(scan)) {
+                    if (scan != null && !isCurrentScanTarget(scan)) {
                         return;
                     }
                     String name = snapshot.optString(1);
-                    if (scan != null && scan.repair != null) {
+                    if (scan != null) {
                         Tv360ChannelIndex reference = scan.repair.reference;
                         if (openedPage && reference.resolvePlayerName(name) == null) {
                             String title = snapshot.optString(4);
@@ -541,14 +504,14 @@ public final class MainActivity extends Activity {
                         }
                         currentResult.playerName = name.trim();
                     }
-                    if (name != null && (scan == null || scan.repair == null || scan.target().channelId != null)) {
+                    if (name != null && (scan == null || scan.target().channelId != null)) {
                         updateChannelName(name);
                     }
                     if (snapshot.optBoolean(2)) {
                         reportUnsupportedPlatform();
                         return;
                     }
-                    boolean repair = scan != null && scan.repair != null;
+                    boolean repair = scan != null;
                     if (repair) {
                         boolean playing = snapshot.optBoolean(3);
                         currentResult.playbackObserved = playing
@@ -562,11 +525,8 @@ public final class MainActivity extends Activity {
                             currentResult.pagePlaylists.add(url);
                         }
                     }
-                    if (scan != null && scan.repair != null && openedPage && isCurrentScanTarget(scan)) {
+                    if (scan != null && openedPage && isCurrentScanTarget(scan)) {
                         checkBaLongPage(scan, current);
-                    } else if (scan != null && scan.repair == null && isCurrentScanTarget(scan) && !hasCurrentPlaylist()
-                        && currentResult.failureReason == null) {
-                        current.evaluateJavascript(PLAY_TV360_CHANNEL, null);
                     }
                 } catch (JSONException ignored) {
                     // The WebView can leave the page while JavaScript is running.
@@ -576,14 +536,14 @@ public final class MainActivity extends Activity {
         }
     };
 
-    private void completeBabySharkWithoutTunning(String sourceUrl,
+    private void completeBabySharkWithoutTunning(Object run, String sourceUrl,
         List<PlaylistMaintenance.Failure> failures, Tv360ChannelIndex reference) throws IOException {
         M3uProbe.Playlist source = loadRepairPlaylist(sourceUrl);
         PlaylistMaintenance.Rewrite draft = PlaylistMaintenance.rewrite(source, failures,
             Collections.emptyMap(), reference);
         String revision = PlaylistMaintenance.SOURCE_URL.equals(sourceUrl)
             ? GitHubPlaylist.sourceRevision(source.text) : "";
-        completeBabyShark(ForLongReport.from(failures.size(), draft, revision, reference));
+        completeBabyShark(run, ForLongReport.from(failures.size(), draft, revision, reference));
     }
 
     private final Runnable showTimedOut = () -> {
@@ -596,8 +556,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         applyThemePalette(isMacOsLightTheme());
         applyThemeWindowColors();
-        runNextBabySharkFromNotification = getIntent().getBooleanExtra(
-            BABY_SHARK_RUN_NEXT_SCAN, false);
+        requestedReminderAt = getIntent().getLongExtra(REMINDER_AT, 0);
         resetStaleBabySharkSchedule();
         M3uCheckService.observe(babySharkScanObserver);
         buildScreen();
@@ -699,7 +658,6 @@ public final class MainActivity extends Activity {
         exit.setCompoundDrawables(appIcon, null, null, null);
         exit.setCompoundDrawablePadding(dp(8));
         exit.setOnClickListener(view -> {
-            M3uCheckService.stopCheck(this);
             stopBabySharkScheduleAndAlarm();
             finishAndRemoveTask();
         });
@@ -881,30 +839,6 @@ public final class MainActivity extends Activity {
         entry.addView(open, openParams);
         open.setOnClickListener(view -> openAddress());
         submitOnGo(address, this::openAddress);
-
-        autoScanButton = action("Dò kênh", false);
-        autoScanButton.setOnClickListener(view -> toggleAutoScan());
-        autoScanButton.setVisibility(View.GONE);
-        entry.addView(autoScanButton, new LinearLayout.LayoutParams(-2, dp(44)));
-    }
-
-    private void updateBrowserModeButton(ImageButton button) {
-        Path icon = new Path();
-        icon.setFillType(Path.FillType.EVEN_ODD);
-        if (desktopMode) {
-            icon.addRoundRect(6, 2, 18, 22, 2, 2, Path.Direction.CW);
-            icon.addRoundRect(8, 4, 16, 18.5f, 0.8f, 0.8f, Path.Direction.CW);
-            icon.addCircle(12, 20.2f, 0.7f, Path.Direction.CW);
-            styleIconButton(button, icon, MOBILE_BUTTON_COLOR, BACKGROUND);
-            button.setContentDescription("Chuyển sang chế độ điện thoại");
-        } else {
-            icon.addRoundRect(2, 3, 22, 17, 2, 2, Path.Direction.CW);
-            icon.addRoundRect(4, 5, 20, 15, 0.8f, 0.8f, Path.Direction.CW);
-            icon.addRect(10.8f, 17, 13.2f, 20, Path.Direction.CW);
-            icon.addRoundRect(7, 20, 17, 22, 1, 1, Path.Direction.CW);
-            styleIconButton(button, icon, DESKTOP_BUTTON_COLOR, BACKGROUND);
-            button.setContentDescription("Chuyển sang chế độ máy tính");
-        }
     }
 
     private void updateBrowserModeSettingButton(Button button) {
@@ -952,64 +886,6 @@ public final class MainActivity extends Activity {
             .hideSoftInputFromWindow(field.getWindowToken(), 0);
         field.clearFocus();
         return input;
-    }
-
-    private void openOverThinking() {
-        if (autoScan != null && autoScan.repair != null) {
-            stopAutoScan("Đã dừng Tunning.", MUTED);
-            return;
-        }
-        if (maintenanceBusy || autoScan != null) {
-            Toast.makeText(this, "Hãy đợi thao tác hiện tại hoàn tất.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (M3uCheckService.isChecking()) {
-            openOverThinkingScanner();
-            return;
-        }
-        EditText field = urlField("Dán link danh sách M3U", "Link danh sách M3U");
-        field.setText(PlaylistMaintenance.SOURCE_URL);
-        field.setSelectAllOnFocus(true);
-
-        TextView history = label("Nhấn để xem kết quả kiểm tra trước đó", 14, MINT);
-        history.setGravity(Gravity.CENTER_VERTICAL);
-        history.setMinHeight(dp(48));
-        history.setFocusable(true);
-        history.setPaintFlags(history.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setFocusableInTouchMode(true);
-        content.setPadding(dp(20), dp(12), dp(20), dp(4));
-        content.addView(field, new LinearLayout.LayoutParams(-1, dp(48)));
-        content.addView(history, new LinearLayout.LayoutParams(-1, -2));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Dò kênh")
-            .setView(content)
-            .setNegativeButton("Hủy", null)
-            .setPositiveButton("OK", null)
-            .create();
-        history.setOnClickListener(view -> openStoredCheckReport(dialog));
-        Runnable submit = () -> {
-            if (maintenanceBusy) {
-                return;
-            }
-            String input = readAddress(field);
-            if (input == null) {
-                return;
-            }
-            dialog.dismiss();
-            M3uCheckService.startOverThinking(this, PlaylistMaintenance.canonicalSourceUrl(input));
-            openOverThinkingScanner();
-        };
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            .setOnClickListener(view -> submit.run()));
-        submitOnGo(field, submit);
-        content.requestFocus();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        }
-        dialog.show();
     }
 
     private void openBabySharkSettings() {
@@ -1168,25 +1044,19 @@ public final class MainActivity extends Activity {
     }
 
     private void toggleBabySharkBegin() {
-        if (babySharkRun) {
-            if (babySharkEnabled()) {
-                saveBabySharkEnabled(false);
-            }
-            stopBabyShark("Đã dừng URL m3u8 Scan.", MUTED);
-        } else if (babySharkEnabled()) {
-            saveBabySharkEnabled(false);
-            stopBabyShark("Đã dừng URL m3u8 Scan.", MUTED);
+        if (babySharkRun || babySharkEnabled()) {
+            stopBabySharkScheduleAndAlarm();
         } else {
             beginBabySharkSchedule();
         }
     }
 
     private void beginBabySharkSchedule() {
-        int interval = babySharkInterval();
-        if (interval == BABY_SHARK_OFF) {
-            appendBabySharkStatus("Hãy chọn thời gian trước khi bấm ACTION.", ALERT);
+        if (maintenanceBusy || M3uCheckService.isChecking()) {
+            Toast.makeText(this, "Hãy đợi thao tác trước kết thúc rồi bấm ACTION.", Toast.LENGTH_SHORT).show();
             return;
         }
+        int interval = babySharkInterval();
         if (!hasStoredGitHubToken()) {
             askBabySharkToken(interval, true, true);
             return;
@@ -1194,13 +1064,7 @@ public final class MainActivity extends Activity {
         saveBabySharkInterval(interval);
         saveBabySharkEnabled(true);
         appendBabySharkStatus("Đã bật lịch " + babySharkLabel(interval) + ".", MINT);
-        runBabySharkNow(true);
-    }
-
-    private void runBabySharkManually() {
-        appendBabySharkStatus("Bắt đầu Dò kênh thủ công.", MINT);
-        babySharkManualRun = true;
-        runBabySharkNow(false, false);
+        runBabySharkNow();
     }
 
     private void openBabySharkTimeSettings(Button display) {
@@ -1355,7 +1219,7 @@ public final class MainActivity extends Activity {
                             appendBabySharkStatus(startAfterSave
                                 ? "Đã lưu token. URL m3u8 Scan bắt đầu chạy." : "Đã lưu token URL m3u8 Scan.", MINT);
                             if (startAfterSave) {
-                                runBabySharkNow(true);
+                                runBabySharkNow();
                             }
                         }
                     });
@@ -1432,17 +1296,9 @@ public final class MainActivity extends Activity {
 
     private PendingIntent babySharkAlarmIntent() {
         Intent intent = new Intent(this, BabySharkAlarmReceiver.class)
-            .setAction(BabySharkAlarmReceiver.ACTION_ALARM);
+            .setAction(BabySharkAlarmReceiver.ACTION_ALARM)
+            .putExtra(REMINDER_AT, babySharkPreferences().getLong(BABY_SHARK_ALARM_AT, 0));
         return PendingIntent.getBroadcast(this, BABY_SHARK_NOTIFICATION_ID, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    private PendingIntent babySharkNotificationIntent() {
-        Intent intent = new Intent(this, MainActivity.class)
-            .putExtra(BABY_SHARK_RUN_NEXT_SCAN, true)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        return PendingIntent.getActivity(this, BABY_SHARK_NOTIFICATION_ID, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -1498,17 +1354,8 @@ public final class MainActivity extends Activity {
     private void scheduleBabySharkReminder() {
         cancelBabySharkReminder(false);
         int interval = babySharkInterval();
-        if (!babySharkEnabled() || interval <= 0 || interval == BABY_SHARK_OFF) {
+        if (!babySharkEnabled()) {
             babySharkNextRunAt = 0;
-            updateBabySharkCountdown();
-            return;
-        }
-        if (interval == BABY_SHARK_ON_OPEN) {
-            babySharkNextRunAt = 0;
-            babySharkPreferences().edit()
-                .putLong(BABY_SHARK_ALARM_AT, 0)
-                .putBoolean(BABY_SHARK_ALARM_TRIGGERED, false)
-                .apply();
             updateBabySharkCountdown();
             return;
         }
@@ -1595,7 +1442,8 @@ public final class MainActivity extends Activity {
     }
 
     private void cancelBabySharkReminder(boolean clearState) {
-        handler.removeCallbacks(babySharkTick);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.cancel(BABY_SHARK_NOTIFICATION_ID);
         handler.removeCallbacks(babySharkCountdownTick);
         babySharkNextRunAt = 0;
         AlarmManager alarm = getSystemService(AlarmManager.class);
@@ -1610,53 +1458,36 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void consumeBabySharkReminder() {
-        cancelBabySharkReminder();
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager != null) {
-            manager.cancel(BABY_SHARK_NOTIFICATION_ID);
-        }
-    }
-
     private void stopBabySharkScheduleAndAlarm() {
-        saveBabySharkEnabled(false);
-        cancelBabySharkReminder();
+        stopBabyShark("Đã dừng URL m3u8 Scan.", MUTED);
     }
 
     private void startNotificationRequestedBabySharkRun() {
-        if (!runNextBabySharkFromNotification || !activityResumed) {
-            return;
+        if (!activityResumed || requestedReminderAt == 0) return;
+        long due = requestedReminderAt;
+        requestedReminderAt = 0;
+        if (babySharkPreferences().getBoolean(BABY_SHARK_ALARM_TRIGGERED, false)) {
+            startDueScan(due);
         }
-        runNextBabySharkFromNotification = false;
-        consumeBabySharkReminder();
-        if (!babySharkEnabled()) {
-            appendBabySharkStatus("Lịch URL m3u8 Scan đã tắt.", ALERT);
-            updateBabySharkCountdown();
-            return;
-        }
-        runBabySharkNow(true);
     }
 
-    static boolean tryStartScheduledRunWhileVisible(Context context) {
+    private boolean startDueScan(long due) {
+        if (!activityResumed || isFinishing() || isDestroyed() || !babySharkEnabled()
+            || due <= 0 || due != babySharkPreferences().getLong(BABY_SHARK_ALARM_AT, 0)
+            || due > System.currentTimeMillis() || babySharkRun || maintenanceBusy
+            || autoScan != null || M3uCheckService.isChecking() || !hasStoredGitHubToken()) {
+            return false;
+        }
+        cancelBabySharkReminder();
+        runBabySharkNow();
+        return babySharkRun;
+    }
+
+    // BroadcastReceiver and Activity callbacks both run on the main thread.
+    static boolean tryStartScheduledRunWhileVisible(Context context, long due) {
         MainActivity activity = foregroundActivity;
-        if (activity == null || !activity.activityResumed || activity.isFinishing()
-            || activity.isDestroyed()) {
-            return false;
-        }
         PowerManager power = context.getSystemService(PowerManager.class);
-        if (power != null && !power.isInteractive()) {
-            return false;
-        }
-        activity.handler.post(() -> {
-            if (!activity.activityResumed || activity.isFinishing() || activity.isDestroyed()
-                || !activity.babySharkEnabled()) {
-                return;
-            }
-            activity.appendBabySharkStatus(
-                "Màn hình đang mở, tự bắt đầu lượt URL m3u8 Scan tiếp theo.", MINT);
-            activity.runBabySharkNow(true);
-        });
-        return true;
+        return activity != null && power != null && power.isInteractive() && activity.startDueScan(due);
     }
 
     private void updateBabySharkButton() {
@@ -1681,46 +1512,25 @@ public final class MainActivity extends Activity {
             babySharkStopButton.setVisibility(babySharkEnabled() || babySharkRun
                 ? View.VISIBLE : View.GONE);
         }
-        if (babySharkTimeButton != null) {
-            babySharkTimeButton.setText("Chu trình Scan: " + babySharkLabel(interval));
-            babySharkTimeButton.setContentDescription("Cài Chu trình Scan, "
-                + babySharkLabel(interval));
-        }
     }
 
     private static String babySharkLabel(int interval) {
-        if (interval == BABY_SHARK_OFF) {
-            return "Tắt";
-        }
-        if (interval == BABY_SHARK_ON_OPEN) {
-            return "khi mở app";
-        }
         return interval < 60 ? "mỗi " + interval + " phút" : "mỗi " + (interval / 60) + " giờ";
     }
 
     private void scheduleBabySharkTick() {
-        handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
         restoreBabySharkReminderUi();
         updateBabySharkCountdown();
     }
 
-    private void runBabySharkNow(boolean userRequested) {
-        runBabySharkNow(userRequested, true);
-    }
-
-    private void runBabySharkNow(boolean userRequested, boolean requireToken) {
+    private void runBabySharkNow() {
         if (!activityResumed || babySharkRun || maintenanceBusy || autoScan != null
             || M3uCheckService.isChecking()) {
-            if (!requireToken) {
-                babySharkManualRun = false;
-            }
             return;
         }
-        if (requireToken && !hasStoredGitHubToken()) {
-            if (userRequested) {
-                openBabySharkSettings();
-            }
+        if (!hasStoredGitHubToken()) {
+            openBabySharkSettings();
             return;
         }
         if (updatedM3uDialog != null && updatedM3uDialog.isShowing()) {
@@ -1736,24 +1546,21 @@ public final class MainActivity extends Activity {
             babySharkResultButton.setVisibility(View.GONE);
         }
         refreshBabySharkStatusView();
-        handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
         babySharkNextRunAt = 0;
         updateBabySharkCountdown();
         babySharkRun = true;
         babySharkRunStartedAt = SystemClock.elapsedRealtime();
-        if (requireToken) {
-            babySharkManualRun = false;
-        }
+        activeRun = new Object();
         updateBabySharkButton();
-        hideManualResultsAfterBabyShark = babySharkEnabled() || !userRequested;
+        hideManualResultsAfterBabyShark = true;
         updateManualResultsVisibility();
         babySharkScanHandled = false;
         babySharkProgressScanId = 0;
         babySharkScanProgressReported = new boolean[0];
         updateBabySharkCountdown();
         setMaintenanceBusy(true);
-            showStatus("URL m3u8 Scan đang Dò kênh TVThanhTho.m3u…", MUTED);
+        showStatus("URL m3u8 Scan đang Dò kênh TVThanhTho.m3u…", MUTED);
         M3uCheckService.Scan scan = M3uCheckService.startOverThinking(this, PlaylistMaintenance.SOURCE_URL);
         babySharkScanId = scan == null ? 0 : scan.id;
         if (babySharkScanId == 0) {
@@ -1763,14 +1570,21 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void failScan(Object run, Exception error) {
+        runOnUiThread(() -> {
+            if (activeRun == run && !isFinishing() && !isDestroyed()) {
+                finishBabyShark("Scan lỗi. " + (TextUtils.isEmpty(error.getMessage())
+                    ? "Không tổng hợp được kết quả." : error.getMessage()), ALERT);
+            }
+        });
+    }
+
     private void finishBabyShark(String message, int color) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            runOnUiThread(() -> finishBabyShark(message, color));
-            return;
-        }
+        if (activeRun == null) return;
+        activeRun = null;
+        releaseBrowser();
         appendBabySharkStatus(message, color);
         babySharkRun = false;
-        babySharkManualRun = false;
         updateBabySharkButton();
         if (resultsPanel != null) {
             resultsPanel.setVisibility(View.GONE);
@@ -1782,18 +1596,19 @@ public final class MainActivity extends Activity {
     }
 
     private void stopBabyShark(String message, int color) {
-        handler.removeCallbacks(babySharkTick);
+        activeRun = null;
+        if (babySharkRun) releaseBrowser();
+        babySharkRun = false;
+        saveBabySharkEnabled(false);
         handler.removeCallbacks(babySharkCountdownTick);
         babySharkNextRunAt = 0;
         if (M3uCheckService.isChecking()) {
             M3uCheckService.stopCheck(this);
         }
-        if (autoScan != null && autoScan.repair != null) {
+        if (autoScan != null) {
             stopAutoScan(null, MUTED);
         }
         appendBabySharkStatus(message, color);
-        babySharkRun = false;
-        babySharkManualRun = false;
         babySharkScanHandled = false;
         if (resultsPanel != null) {
             resultsPanel.setVisibility(View.GONE);
@@ -1814,13 +1629,8 @@ public final class MainActivity extends Activity {
             babySharkCountdownView.setText("Đang chạy chu trình URL m3u8 Scan…");
             return;
         }
-        int interval = babySharkInterval();
-        if (!babySharkEnabled() || interval == BABY_SHARK_OFF) {
+        if (!babySharkEnabled()) {
             babySharkCountdownView.setText("Lịch đang tắt.");
-            return;
-        }
-        if (interval == BABY_SHARK_ON_OPEN) {
-            babySharkCountdownView.setText("Lượt tiếp theo: khi mở app.");
             return;
         }
         if (babySharkPreferences().getBoolean(BABY_SHARK_ALARM_TRIGGERED, false)) {
@@ -1851,78 +1661,44 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void completeBabyShark(ForLongReport report) {
-        boolean manualRun = babySharkManualRun;
-        runOnUiThread(() -> appendBabySharkStatus("Tunning hoàn tất: sửa được " + report.changes.size()
-            + "/" + report.failed + " kênh. Đang lưu M3U"
-            + (manualRun ? " để bạn xem và Push thủ công…" : " và cập nhật GitHub…"), MUTED));
+    private void completeBabyShark(Object run, ForLongReport report) {
+        if (activeRun != run) return;
+        runOnUiThread(() -> {
+            if (activeRun == run) {
+                appendBabySharkStatus("Tunning hoàn tất: sửa được " + report.changes.size()
+                    + "/" + report.failed + " kênh. Đang cập nhật GitHub…", MUTED);
+            }
+        });
         String message;
         int color;
         try {
             ForLongReport.save(this, report);
+            if (activeRun != run) return;
             PlaylistMaintenance.savePreview(this, report.playlist, !report.sourceRevision.isEmpty());
-            if (report.changes.isEmpty()) {
-                if (!manualRun) {
-                    String token = GitHubTokenStore.load(this);
-                    if (TextUtils.isEmpty(token)) {
-                        throw new IOException("Chưa có token GitHub đã lưu. Hãy nhập lại token trong URL m3u8 Scan.");
-                    }
-                    GitHubPlaylist.publishUndone(token, report);
-                    message = report.failed == 0
-                        ? "URL m3u8 Scan hoàn tất: tất cả kênh đều OK, đã làm mới undone.json."
-                        : "URL m3u8 Scan hoàn tất: sửa được 0/" + report.failed
-                            + " kênh, đã cập nhật undone.json.";
-                    color = MINT;
-                } else {
-                    message = "URL m3u8 Scan hoàn tất: sửa được 0/" + report.failed
-                        + " kênh, chưa có gì để push.";
-                    color = report.failed == 0 ? MINT : ALERT;
-                }
-            } else if (manualRun) {
-                message = "Dò kênh hoàn tất: đã tìm được link thay thế cho " + report.changes.size()
-                    + "/" + report.failed + " kênh. Hãy xem kết quả và Push thủ công nếu muốn.";
-                color = MINT;
-            } else {
-                String token = GitHubTokenStore.load(this);
-                if (TextUtils.isEmpty(token)) {
-                    throw new IOException("Chưa có token GitHub đã lưu. Hãy nhập lại token trong URL m3u8 Scan.");
-                }
-                GitHubPlaylist.publish(token, report);
-                message = "URL m3u8 Scan hoàn tất: đã sửa " + report.changes.size() + "/" + report.failed
-                    + " kênh và cập nhật GitHub.";
-                color = MINT;
-            }
-        } catch (IOException error) {
-            message = "URL m3u8 Scan lỗi: " + (TextUtils.isEmpty(error.getMessage()) ? "không cập nhật được GitHub." : error.getMessage());
+            if (activeRun != run) return;
+            String token = GitHubTokenStore.load(this);
+            GitHubPlaylist.publish(token, report, () -> activeRun == run);
+            message = "Scan hoàn tất. Thời gian thực hiện " + scanDurationSeconds()
+                + "s. Sửa được " + report.changes.size() + " kênh. "
+                + (report.changes.isEmpty() ? "Đã cập nhật undone.json." : "Đã cập nhật GitHub.");
+            color = MINT;
+        } catch (IOException | RuntimeException error) {
+            message = "Scan lỗi. Thời gian thực hiện " + scanDurationSeconds() + "s. "
+                + (TextUtils.isEmpty(error.getMessage()) ? "Không cập nhật được GitHub." : error.getMessage());
             color = ALERT;
-        }
-        long durationSeconds = Math.max(0, (SystemClock.elapsedRealtime()
-            - babySharkRunStartedAt + 999) / 1000);
-        if (color == ALERT) {
-            message = "Scan lỗi. Thời gian thực hiện " + durationSeconds + "s. " + message;
-        } else {
-            String detail = manualRun
-                ? "Hãy xem kết quả và Push thủ công nếu muốn."
-                : message.contains("undone.json")
-                    ? "Đã cập nhật undone.json."
-                    : "Đã cập nhật GitHub.";
-            message = "Scan hoàn tất. Thời gian thực hiện " + durationSeconds
-                + "s. Sửa được " + report.changes.size() + " kênh. " + detail;
         }
         String result = message;
         int resultColor = color;
         runOnUiThread(() -> {
-            if (!isFinishing() && !isDestroyed()) {
+            if (activeRun == run && !isFinishing() && !isDestroyed()) {
                 lastBabySharkReport = report;
-                lastBabySharkResult = manualRun ? null : result;
+                lastBabySharkResult = result;
                 lastBabySharkResultColor = resultColor;
                 if (babySharkResultButton != null) {
                     babySharkResultButton.setVisibility(View.VISIBLE);
                     babySharkResultButton.setText(resultColor == ALERT
                         ? "Xem kết quả vừa chạy (có lỗi)" : "Xem kết quả vừa chạy xong");
                 }
-                // The scan WebView is only a working surface; close it once the report is ready.
-                releaseBrowser();
                 finishBabyShark(result, resultColor);
             }
         });
@@ -1936,86 +1712,8 @@ public final class MainActivity extends Activity {
         showUpdatedM3u(lastBabySharkReport, lastBabySharkResult, lastBabySharkResultColor);
     }
 
-    private void openOverThinkingScanner() {
-        int scanId = M3uCheckService.latestScan().id;
-        Intent scanner = new Intent(this, M3uCheckActivity.class)
-            .putExtra(M3uCheckActivity.EXTRA_OVERTHINKING_SCAN_ID, scanId);
-        startActivityForResult(scanner, OVERTHINKING_SCAN);
-    }
-
-    private void showOverThinkingReport(M3uCheckService.Scan scan) {
-        if (scan.error != null) {
-            showMaintenanceError(scan.error);
-            return;
-        }
-        if (scan.cancelled) {
-            showStatus("Đã dừng Dò kênh.", MUTED);
-            return;
-        }
-        openStoredCheckReport(null);
-    }
-
-    private void openStoredCheckReport(AlertDialog inputDialog) {
-        if (maintenanceBusy) {
-            return;
-        }
-        setMaintenanceBusy(true);
-        maintenanceWorker.execute(() -> {
-            try {
-                PlaylistMaintenance.Balance balance = PlaylistMaintenance.loadBalance(this);
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        setMaintenanceBusy(false);
-                        if (inputDialog == null || inputDialog.isShowing()) {
-                            showCheckReport(balance, inputDialog);
-                        }
-                    }
-                });
-            } catch (IOException error) {
-                showMaintenanceError(error.getMessage());
-            }
-        });
-    }
-
-    private void showCheckReport(PlaylistMaintenance.Balance balance, AlertDialog inputDialog) {
-        int failed = balance.failures.size();
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(10), dp(18), dp(4));
-
-        String sourceName = PlaylistMaintenance.SOURCE_URL.equals(balance.sourceUrl)
-            ? PlaylistMaintenance.PLAYLIST_FILE_NAME : balance.sourceUrl;
-        TextView source = label(sourceName, 13, MUTED);
-        source.setMaxLines(2);
-        source.setEllipsize(TextUtils.TruncateAt.END);
-        content.addView(source, new LinearLayout.LayoutParams(-1, -2));
-
-        LinearLayout totals = addReportTotals(content);
-        if (balance.passed >= 0) {
-            addReportTotal(totals, "Tổng số kênh", balance.passed + failed, TEXT);
-            addReportTotal(totals, "✓ OK", balance.passed, MINT);
-        }
-        addReportTotal(totals, "FAILED", failed, failed > 0 ? ALERT : MUTED);
-        if (failed > 0) {
-            TextView heading = label("Kênh lỗi", 14, TEXT);
-            heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            heading.setPadding(0, 0, 0, dp(6));
-            content.addView(heading, new LinearLayout.LayoutParams(-1, -2));
-            List<CharSequence> names = new ArrayList<>(failed);
-            for (PlaylistMaintenance.Failure failure : balance.failures) {
-                names.add(failure.name);
-            }
-            content.addView(reportChannelList(names), new LinearLayout.LayoutParams(-1, -2));
-        }
-        AlertDialog report = new AlertDialog.Builder(this)
-            .setTitle(inputDialog == null ? "Báo cáo Dò kênh" : "Kết quả kiểm tra trước đó")
-            .setView(content)
-            .setNegativeButton("Đóng", null)
-            .setPositiveButton("Tunning", null)
-            .show();
-        Button tune = report.getButton(AlertDialog.BUTTON_POSITIVE);
-        tune.setEnabled(failed > 0);
-        tune.setOnClickListener(view -> startTunning(report, balance, inputDialog));
+    private long scanDurationSeconds() {
+        return Math.max(0, (SystemClock.elapsedRealtime() - babySharkRunStartedAt + 999) / 1000);
     }
 
     private LinearLayout addReportTotals(LinearLayout content) {
@@ -2048,77 +1746,6 @@ public final class MainActivity extends Activity {
         totals.addView(card, params);
     }
 
-    private ListView reportChannelList(List<CharSequence> entries) {
-        ListView list = new ListView(this) {
-            @Override protected void onMeasure(int widthSpec, int heightSpec) {
-                int limit = Math.min(dp(280), getResources().getDisplayMetrics().heightPixels / 3);
-                if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
-                    limit = Math.min(limit, MeasureSpec.getSize(heightSpec));
-                }
-                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST));
-            }
-        };
-        list.setBackground(rounded(PANEL, BORDER));
-        list.setPaddingRelative(dp(12), dp(1), dp(10), dp(1));
-        list.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
-        list.setDivider(new ColorDrawable(BORDER));
-        list.setDividerHeight(dp(1));
-        list.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        list.setAdapter(new ArrayAdapter<CharSequence>(this, android.R.layout.simple_list_item_1, entries) {
-            @Override public View getView(int position, View recycled, ViewGroup parent) {
-                TextView row = (TextView) recycled;
-                if (row == null) {
-                    row = label("", 14, TEXT);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setMinHeight(dp(42));
-                    row.setPadding(0, dp(8), 0, dp(8));
-                }
-                row.setText(getItem(position));
-                return row;
-            }
-        });
-        return list;
-    }
-
-    private void startTunning(AlertDialog report, PlaylistMaintenance.Balance balance, AlertDialog inputDialog) {
-        if (maintenanceBusy || autoScan != null || M3uCheckService.isChecking()) {
-            Toast.makeText(this, "Hãy đợi thao tác hiện tại hoàn tất.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        setMaintenanceBusy(true);
-        report.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-        showStatus("Tunning đang tải " + GitHubPlaylist.CHANNEL_REFERENCE_FILE_NAME + " từ GitHub…", MUTED);
-        maintenanceWorker.execute(() -> {
-            try {
-                List<PlaylistMaintenance.Failure> failures = balance.failures;
-                if (failures.stream().anyMatch(failure -> failure.tvgId == null)) {
-                    failures = PlaylistMaintenance.recoverTvgIds(loadRepairPlaylist(balance.sourceUrl), failures);
-                }
-                Tv360ChannelIndex reference = Tv360Reference.loadIndex();
-                TvScan scan = buildBaLongScan(balance.sourceUrl, failures, reference);
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        setMaintenanceBusy(false);
-                        if (report.isShowing()) {
-                            report.dismiss();
-                            if (inputDialog != null) {
-                                inputDialog.dismiss();
-                            }
-                            startBaLongScan(scan);
-                        }
-                    }
-                });
-            } catch (IOException error) {
-                runOnUiThread(() -> {
-                    if (report.isShowing()) {
-                        report.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                    }
-                    showMaintenanceError(error.getMessage());
-                });
-            }
-        });
-    }
-
     private static TvScan buildBaLongScan(String sourceUrl, List<PlaylistMaintenance.Failure> failures,
         Tv360ChannelIndex reference) {
         TvScan scan = new TvScan();
@@ -2149,7 +1776,7 @@ public final class MainActivity extends Activity {
         browserSlot.setKeepScreenOn(true);
         updateBabySharkButton();
         handler.removeCallbacks(showTimedOut);
-        scanNextChannel(scan, true);
+        scanNextChannel(scan);
     }
 
     private void checkBaLongPage(TvScan scan, WebView view) {
@@ -2289,33 +1916,24 @@ public final class MainActivity extends Activity {
         stopAutoScan(null, MUTED);
         setMaintenanceBusy(true);
         showStatus("Tunning đang tổng hợp kết quả…", MUTED);
+        Object run = activeRun;
         maintenanceWorker.execute(() -> {
+            if (run == null || activeRun != run) return;
             try {
                 Repair repair = scan.repair;
                 M3uProbe.Playlist source = loadRepairPlaylist(repair.sourceUrl);
                 PlaylistMaintenance.Rewrite draft =
                     PlaylistMaintenance.rewrite(source, repair.failures, repair.replacements, repair.reference);
-                if (Thread.currentThread().isInterrupted()) {
+                if (activeRun != run || Thread.currentThread().isInterrupted()) {
                     return;
                 }
                 OutReport.save(this, repair.unmatched);
                 String revision = PlaylistMaintenance.SOURCE_URL.equals(repair.sourceUrl)
                     ? GitHubPlaylist.sourceRevision(source.text) : "";
                 ForLongReport report = ForLongReport.from(repair.failures.size(), draft, revision, repair.reference);
-                if (babySharkRun) {
-                    completeBabyShark(report);
-                    return;
-                }
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        setMaintenanceBusy(false);
-                        showStatus("Tunning tìm được link cho " + report.changes.size() + "/"
-                            + report.failed + " kênh lỗi.", report.changes.isEmpty() ? MUTED : MINT);
-                        showTunningReport(report);
-                    }
-                });
-            } catch (IOException error) {
-                showMaintenanceError(error.getMessage());
+                completeBabyShark(run, report);
+            } catch (IOException | RuntimeException error) {
+                failScan(run, error);
             }
         });
     }
@@ -2325,44 +1943,6 @@ public final class MainActivity extends Activity {
             return new M3uProbe.Playlist(GitHubPlaylist.load(), URI.create(sourceUrl));
         }
         return M3uProbe.loadPlaylist(sourceUrl);
-    }
-
-    private void showTunningReport(ForLongReport report) {
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), 0, dp(18), dp(4));
-        LinearLayout totals = addReportTotals(content);
-        addReportTotal(totals, "Kênh lỗi", report.failed, TEXT);
-        addReportTotal(totals, "✓ Sửa được", report.changes.size(), MINT);
-        addReportTotal(totals, "✕ Chưa sửa", report.skipped.size(), ALERT);
-
-        List<CharSequence> channels = new ArrayList<>();
-        if (!report.changes.isEmpty()) {
-            channels.add(styledReportLabel("Có link thay thế", "", MINT));
-            for (PlaylistMaintenance.Change change : report.changes) {
-                channels.add(styledReportLabel("✓  ", change.name, MINT));
-            }
-        }
-        if (!report.skipped.isEmpty()) {
-            channels.add(styledReportLabel("Chưa sửa được", "", ALERT));
-            for (String name : report.skipped) {
-                channels.add(styledReportLabel("✕  ", name, ALERT));
-            }
-        }
-        if (!channels.isEmpty()) {
-            content.addView(reportChannelList(channels), new LinearLayout.LayoutParams(-1, -2));
-        }
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Báo cáo Tunning")
-            .setView(content)
-            .setNegativeButton("Đóng", null)
-            .setNeutralButton("Xem dữ liệu", null)
-            .setPositiveButton("Thay thế vào file M3U", null)
-            .show();
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> showTunningFiles());
-        Button apply = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        apply.setEnabled(!report.changes.isEmpty());
-        apply.setOnClickListener(view -> applyTunningResults(dialog, report));
     }
 
     private LinearLayout buildTunningSummary(ForLongReport report) {
@@ -2393,86 +1973,6 @@ public final class MainActivity extends Activity {
             }
         }
         return box;
-    }
-
-    private static CharSequence styledReportLabel(String label, String detail, int color) {
-        SpannableString text = new SpannableString(label + detail);
-        text.setSpan(new ForegroundColorSpan(color), 0, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        text.setSpan(new StyleSpan(Typeface.BOLD), 0, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return text;
-    }
-
-    private void applyTunningResults(AlertDialog dialog, ForLongReport report) {
-        if (maintenanceBusy) {
-            return;
-        }
-        setMaintenanceBusy(true);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
-        dialog.setCancelable(false);
-        maintenanceWorker.execute(() -> {
-            try {
-                ForLongReport.save(this, report);
-                PlaylistMaintenance.savePreview(this, report.playlist, !report.sourceRevision.isEmpty());
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        setMaintenanceBusy(false);
-                        dialog.dismiss();
-                        showStatus("Đã cập nhật " + report.changes.size() + " link trong bản M3U.", MINT);
-                        showUpdatedM3u(report, null, MUTED);
-                    }
-                });
-            } catch (IOException error) {
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
-                        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);
-                        dialog.setCancelable(true);
-                        showMaintenanceError(error.getMessage());
-                    }
-                });
-            }
-        });
-    }
-
-    private void showTunningFiles() {
-        String[] files = {PlaylistMaintenance.BALANCE_FILE_NAME, GitHubPlaylist.CHANNEL_REFERENCE_FILE_NAME,
-            OutReport.FILE_NAME};
-        new AlertDialog.Builder(this)
-            .setTitle("Dữ liệu Tunning")
-            .setItems(files, (picker, index) -> maintenanceWorker.execute(() -> {
-                String content;
-                try {
-                    switch (index) {
-                        case 0:
-                            content = PlaylistMaintenance.readBalanceForPreview(this);
-                            break;
-                        case 1:
-                            content = GitHubPlaylist.loadChannelReference();
-                            break;
-                        default:
-                            content = OutReport.readForPreview(this);
-                            break;
-                    }
-                } catch (IOException error) {
-                    content = TextUtils.isEmpty(error.getMessage()) ? "Không đọc được dữ liệu." : error.getMessage();
-                }
-                String result = content;
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        AlertDialog preview = new AlertDialog.Builder(this)
-                            .setTitle(files[index])
-                            .setMessage(result)
-                            .setPositiveButton("Quay lại", null)
-                            .show();
-                        styleFilePreview(preview);
-                    }
-                });
-            }))
-            .setNegativeButton("Quay lại", null)
-            .show();
     }
 
     private void showUpdatedM3u(ForLongReport report, String pushResult, int resultColor) {
@@ -2589,15 +2089,6 @@ public final class MainActivity extends Activity {
         return text;
     }
 
-    private static void styleFilePreview(AlertDialog preview) {
-        TextView text = preview.findViewById(android.R.id.message);
-        if (text != null) {
-            text.setTypeface(Typeface.MONOSPACE);
-            text.setTextSize(12);
-            text.setTextIsSelectable(true);
-        }
-    }
-
     private void askGitHubToken(AlertDialog preview, ForLongReport report) {
         if (maintenanceBusy) {
             Toast.makeText(this, "Hãy đợi thao tác hiện tại hoàn tất.", Toast.LENGTH_SHORT).show();
@@ -2693,13 +2184,7 @@ public final class MainActivity extends Activity {
         if (resultCode != RESULT_OK || result == null || isFinishing() || isDestroyed()) {
             return;
         }
-        if (requestCode == OVERTHINKING_SCAN) {
-            M3uCheckService.Scan scan = M3uCheckService.latestScan();
-            int scanId = result.getIntExtra(M3uCheckActivity.EXTRA_OVERTHINKING_SCAN_ID, 0);
-            if (scan != null && !scan.running && scan.id == scanId) {
-                showOverThinkingReport(scan);
-            }
-        } else if (requestCode == OPEN_GITHUB_TOKEN_FILE) {
+        if (requestCode == OPEN_GITHUB_TOKEN_FILE) {
             Uri file = result.getData();
             if (file != null && ContentResolver.SCHEME_CONTENT.equals(file.getScheme())) {
                 loadGitHubToken(file, true);
@@ -2820,21 +2305,6 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void showMaintenanceError(String message) {
-        runOnUiThread(() -> {
-            if (!isFinishing() && !isDestroyed()) {
-                setMaintenanceBusy(false);
-                String detail = TextUtils.isEmpty(message) ? "Không hoàn tất được thao tác." : message;
-                showStatus(detail, ALERT);
-                new AlertDialog.Builder(this)
-                    .setTitle("Dò kênh")
-                    .setMessage(detail)
-                    .setPositiveButton("Đóng", null)
-                    .show();
-            }
-        });
-    }
-
     private static M3uProbe.CheckResult checkBaLongStream(String name, String url) {
         try {
             return M3uProbe.checkLive(new M3uProbe.Channel(name, url, null, null));
@@ -2863,6 +2333,10 @@ public final class MainActivity extends Activity {
     }
 
     private void openPage(String input) {
+        if (babySharkRun) {
+            Toast.makeText(this, "Hãy bấm STOP trước khi mở trang khác.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         closeBrowser();
         openBrowser(input);
     }
@@ -2881,122 +2355,28 @@ public final class MainActivity extends Activity {
         handler.postDelayed(probeMedia, 1000);
     }
 
-    private void toggleAutoScan() {
-        if (autoScan != null) {
-            stopAutoScan("Đã dừng dò kênh.", MUTED);
-            return;
-        }
-        WebView view = browser;
-        String page = view == null ? null : view.getUrl();
-        if (page == null || !isTv360Site(Uri.parse(page))) {
-            updateStatus("Mở trang TV360 có danh sách kênh rồi bấm Dò kênh.", MUTED);
-            return;
-        }
-
-        TvScan scan = new TvScan();
-        autoScan = scan;
-        autoScanButton.setText("Dừng dò");
-        handler.removeCallbacks(showTimedOut);
-        showStatus("Đang đọc danh sách kênh TV360…", MUTED);
-        scheduleScan(scan, () -> stopAutoScan("Không đọc được danh sách kênh.", ALERT), 5000);
-        view.evaluateJavascript(READ_TV360_CHANNELS, json -> {
-            if (autoScan != scan || view != browser) {
-                return;
-            }
-            try {
-                JSONArray discovered = new JSONArray(json == null ? "[]" : json);
-                Set<String> seen = new HashSet<>();
-                for (int index = 0; index < discovered.length(); index++) {
-                    JSONArray item = discovered.optJSONArray(index);
-                    if (item == null) {
-                        continue;
-                    }
-                    String url = item.optString(1);
-                    Uri candidate = Uri.parse(url);
-                    if (!isWebUrl(candidate) || !isTv360Channel(candidate)) {
-                        continue;
-                    }
-                    String key = channelKey(candidate);
-                    if (seen.add(key)) {
-                        String name = item.optString(0).trim();
-                        scan.channels.add(new ScanChannel(name.isEmpty() ? defaultChannelName(candidate) : name, url, key));
-                    }
-                }
-            } catch (JSONException ignored) {
-                // The page may navigate while the channel list is being read.
-            }
-            if (scan.channels.isEmpty()) {
-                stopAutoScan("Chưa thấy danh sách kênh TV360 trên trang này.", ALERT);
-            } else {
-                scanNextChannel(scan, false);
-            }
-        });
-    }
-
     private void showBaLongSourceResult(TvScan scan, ScanChannel target, String result, int color) {
         scan.repair.reportedSources.add(target);
         String mark = "OK".equals(result) ? "✓ OK" : "✕ NO";
         showStatus(target.name + " : " + mark, color);
     }
 
-    private void scanNextChannel(TvScan scan, boolean openFreshPage) {
+    private void scanNextChannel(TvScan scan) {
         ScanChannel target = scan.target();
         if (target == null) {
-            if (scan.repair != null) {
-                finishBaLong(scan);
-            } else {
-                stopAutoScan("Đã dò " + scan.index + " kênh · Có link " + scan.found
-                    + " · Chưa có " + (scan.index - scan.found), scan.found == 0 ? MUTED : MINT);
-            }
+            finishBaLong(scan);
             return;
         }
-        showStatus((scan.repair == null ? "Đang dò " : "Đang dò nguồn ")
-            + (scan.index + 1) + "/" + scan.channels.size() + " · " + target.name
-            + (scan.repair == null ? "" : " · Đang kiểm tra"), MUTED);
-        scan.previousUrls.clear();
+        showStatus("Đang dò nguồn " + (scan.index + 1) + "/" + scan.channels.size()
+            + " · " + target.name + " · Đang kiểm tra", MUTED);
         scheduleScan(scan, () -> finishScanChannel(scan), SCAN_CHANNEL_TIMEOUT);
-
-        if (scan.repair != null) {
-            startBaLongSource(scan, target);
-            return;
-        }
-        if (isCurrentScanTarget(scan)) {
-            if (hasCurrentPlaylist()) {
-                scheduleScan(scan, () -> finishScanChannel(scan), 650);
-            }
-            return;
-        }
-        if (currentResult != null) {
-            scan.previousUrls.addAll(currentResult.playlists);
-        }
-
-        WebView view = browser;
-        if (openFreshPage) {
-            view.loadUrl(target.url);
-            return;
-        }
-        Runnable openDirectly = () -> {
-            if (autoScan == scan && scan.target() == target && view == browser && !isCurrentScanTarget(scan)) {
-                view.loadUrl(target.url);
-            }
-        };
-        scan.fallback = openDirectly;
-        handler.postDelayed(openDirectly, 2500);
-        view.evaluateJavascript("(" + CLICK_TV360_CHANNEL + ")(" + JSONObject.quote(target.url) + ")", result -> {
-            if ("false".equals(result) && autoScan == scan && scan.target() == target) {
-                handler.removeCallbacks(openDirectly);
-                openDirectly.run();
-            }
-        });
+        startBaLongSource(scan, target);
     }
 
     private boolean isCurrentScanTarget(TvScan scan) {
         ScanChannel target = scan.target();
         if (target == null || currentResult == null) {
             return false;
-        }
-        if (scan.repair == null) {
-            return target.pageKey.equals(currentResult.pageKey);
         }
         return isCurrentRepairPage(scan, Uri.parse(currentResult.pageUrl));
     }
@@ -3025,36 +2405,20 @@ public final class MainActivity extends Activity {
 
     private void finishScanChannel(TvScan scan) {
         ScanChannel target = scan.target();
-        if (autoScan != scan || target == null || (scan.repair != null && scan.repair.activeTarget != target)) {
+        if (autoScan != scan || target == null || scan.repair.activeTarget != target) {
             return;
         }
-        if (scan.fallback != null) {
-            handler.removeCallbacks(scan.fallback);
-            scan.fallback = null;
+        if (!scan.repair.reportedSources.contains(target)) {
+            showBaLongSourceResult(scan, target, "NO", ALERT);
         }
-        if (scan.repair != null) {
-            if (!scan.repair.reportedSources.contains(target)) {
-                showBaLongSourceResult(scan, target, "NO", ALERT);
-            }
-            cancelCandidateCheck(scan.repair);
-            scan.repair.activeTarget = null;
-            do {
-                scan.index++;
-                target = scan.target();
-            } while (target != null && (scan.repair.replacements.containsKey(target.referenceKey)
-                || scan.repair.rateLimitedHosts.contains(target.host)));
-            scheduleScan(scan, () -> scanNextChannel(scan, true), 400);
-            return;
-        }
-        boolean currentTarget = isCurrentScanTarget(scan);
-        boolean platformBlocked = currentTarget && currentResult.failureReason != null;
-        if (currentTarget && hasCurrentPlaylist()) {
-            scan.found++;
-        } else {
-            addResultRow(platformBlocked ? currentResult : new ChannelResult(target.pageKey, target.name, target.url), null);
-        }
-        scan.index++;
-        scanNextChannel(scan, platformBlocked);
+        cancelCandidateCheck(scan.repair);
+        scan.repair.activeTarget = null;
+        do {
+            scan.index++;
+            target = scan.target();
+        } while (target != null && (scan.repair.replacements.containsKey(target.referenceKey)
+            || scan.repair.rateLimitedHosts.contains(target.host)));
+        scheduleScan(scan, () -> scanNextChannel(scan), 400);
     }
 
     private void cancelCandidateCheck(Repair repair) {
@@ -3107,16 +2471,9 @@ public final class MainActivity extends Activity {
         if (scan.timer != null) {
             handler.removeCallbacks(scan.timer);
         }
-        if (scan.fallback != null) {
-            handler.removeCallbacks(scan.fallback);
-        }
-        if (scan.repair != null) {
-            cancelCandidateCheck(scan.repair);
-            updateBabySharkButton();
-            browserSlot.setKeepScreenOn(false);
-        } else {
-            autoScanButton.setText("Dò kênh");
-        }
+        cancelCandidateCheck(scan.repair);
+        updateBabySharkButton();
+        browserSlot.setKeepScreenOn(false);
         if (message != null) {
             showStatus(message, color);
         }
@@ -3136,8 +2493,7 @@ public final class MainActivity extends Activity {
         String key = channelKey(url);
         TvScan scan = autoScan;
         ScanChannel target = scan == null ? null : scan.target();
-        boolean isTarget = target != null && (scan.repair == null ? key.equals(target.pageKey)
-            : isCurrentRepairPage(scan, url));
+        boolean isTarget = target != null && isCurrentRepairPage(scan, url);
         String name = isTarget ? target.name : defaultChannelName(url);
         currentResult = new ChannelResult(key, name, page);
         pageFailed = false;
@@ -3340,7 +2696,7 @@ public final class MainActivity extends Activity {
                     return true;
                 }
                 TvScan scan = autoScan;
-                if (view == browser && request.isForMainFrame() && scan != null && scan.repair != null) {
+                if (view == browser && request.isForMainFrame() && scan != null) {
                     ScanChannel target = scan.repair.activeTarget;
                     if (target == null) {
                         return true;
@@ -3402,7 +2758,7 @@ public final class MainActivity extends Activity {
                 WebView view, WebResourceRequest request, WebResourceError error) {
                 if (view == browser && request.isForMainFrame() && !hasCurrentPlaylist()) {
                     TvScan scan = autoScan;
-                    if (scan != null && scan.repair != null && isCurrentRepairPage(scan, request.getUrl())) {
+                    if (scan != null && isCurrentRepairPage(scan, request.getUrl())) {
                         finishScanChannel(scan);
                         return;
                     }
@@ -3417,7 +2773,7 @@ public final class MainActivity extends Activity {
                 if (view == browser && request.isForMainFrame()) {
                     int code = response.getStatusCode();
                     TvScan scan = autoScan;
-                    if (scan != null && scan.repair != null && isCurrentRepairPage(scan, request.getUrl())) {
+                    if (scan != null && isCurrentRepairPage(scan, request.getUrl())) {
                         if (code == 429) {
                             scan.repair.rateLimitedHosts.add(scan.target().host);
                         }
@@ -3433,9 +2789,9 @@ public final class MainActivity extends Activity {
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view == browser) {
                     TvScan scan = autoScan;
-                    if (scan != null && scan.repair != null && scan.repair.activeTarget != null) {
+                    if (scan != null) {
                         releaseBrowser();
-                        finishScanChannel(scan);
+                        if (scan.repair.activeTarget != null) finishScanChannel(scan);
                         return true;
                     }
                     closeBrowser();
@@ -3568,8 +2924,7 @@ public final class MainActivity extends Activity {
     private void addPlaylist(String url, String userAgent, String referer) {
         ChannelResult entry = currentResult;
         TvScan scan = autoScan;
-        if (scan != null && scan.target() != null
-            && (!isCurrentScanTarget(scan) || scan.previousUrls.contains(url))) {
+        if (scan != null && !isCurrentScanTarget(scan)) {
             return;
         }
         if (entry == null || entry.failureReason != null || url.length() > 16384 || !isPlaylist(Uri.parse(url))
@@ -3577,13 +2932,10 @@ public final class MainActivity extends Activity {
             return;
         }
         entry.playlists.add(url);
-        if (scan != null && scan.repair != null) {
+        if (scan != null) {
             return;
         }
         addResultRow(entry, url);
-        if (entry.playlists.size() == 1 && scan != null && isCurrentScanTarget(scan)) {
-            scheduleScan(scan, () -> finishScanChannel(scan), 650);
-        }
         inspectQuality(entry, url, userAgent, referer);
         updateStatus(null, MUTED);
     }
@@ -4025,8 +3377,8 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (fullScreenVideo != null) {
             hideFullScreen();
-        } else if (autoScan != null) {
-            stopAutoScan("Đã dừng dò kênh.", MUTED);
+        } else if (babySharkRun) {
+            toggleBabySharkBegin();
         } else if (browser != null && browser.canGoBack()) {
             browser.goBack();
         } else {
@@ -4039,19 +3391,10 @@ public final class MainActivity extends Activity {
         if (foregroundActivity == this) {
             foregroundActivity = null;
         }
-        boolean resetBabySharkOnResume = babySharkRun;
-        handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
         updateBabySharkButton();
         if (babySharkRun) {
-            saveBabySharkEnabled(false);
-            stopBabyShark("URL m3u8 Scan tạm dừng khi ứng dụng rời màn hình.", MUTED);
-        } else {
-            stopAutoScan("Đã dừng dò kênh.", MUTED);
-        }
-        if (resetBabySharkOnResume) {
-            babySharkSessionStarted = false;
-            releaseBrowser();
+            stopBabyShark("Đã dừng Scan khi ứng dụng rời màn hình.", MUTED);
             channelResults.clear();
             resultItems.clear();
             if (resultsAdapter != null) {
@@ -4071,9 +3414,6 @@ public final class MainActivity extends Activity {
         super.onResume();
         activityResumed = true;
         foregroundActivity = this;
-        if (!babySharkSessionStarted) {
-            babySharkSessionStarted = true;
-        }
         rearmExistingBabySharkAlarm();
         scheduleBabySharkTick();
         handler.post(this::startNotificationRequestedBabySharkRun);
@@ -4082,8 +3422,8 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent.getBooleanExtra(BABY_SHARK_RUN_NEXT_SCAN, false)) {
-            runNextBabySharkFromNotification = true;
+        requestedReminderAt = intent.getLongExtra(REMINDER_AT, 0);
+        if (requestedReminderAt != 0) {
             handler.post(this::startNotificationRequestedBabySharkRun);
         }
     }
@@ -4092,8 +3432,8 @@ public final class MainActivity extends Activity {
         if (foregroundActivity == this) {
             foregroundActivity = null;
         }
+        activeRun = null;
         M3uCheckService.removeObserver(babySharkScanObserver);
-        handler.removeCallbacks(babySharkTick);
         handler.removeCallbacks(babySharkCountdownTick);
         if (updatedM3uDialog != null) {
             updatedM3uDialog.dismiss();

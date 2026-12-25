@@ -18,11 +18,13 @@ public final class BabySharkAlarmReceiver extends BroadcastReceiver {
             return;
         }
         SharedPreferences preferences = context.getSharedPreferences("baby_shark", Context.MODE_PRIVATE);
-        if (!preferences.getBoolean("enabled", false)
-            || preferences.getLong("next_alarm_at", 0) <= 0) {
+        long due = intent.getLongExtra(MainActivity.REMINDER_AT, 0);
+        if (!preferences.getBoolean("enabled", false) || due <= 0
+            || due != preferences.getLong("next_alarm_at", 0) || due > System.currentTimeMillis()
+            || preferences.getBoolean("alarm_triggered", false)) {
             return;
         }
-        boolean autoStarted = MainActivity.tryStartScheduledRunWhileVisible(context);
+        boolean autoStarted = MainActivity.tryStartScheduledRunWhileVisible(context, due);
         if (!autoStarted) {
             preferences.edit().putBoolean("alarm_triggered", true).apply();
         }
@@ -37,12 +39,13 @@ public final class BabySharkAlarmReceiver extends BroadcastReceiver {
             return;
         }
         Intent open = new Intent(context, MainActivity.class)
-            .putExtra(MainActivity.BABY_SHARK_RUN_NEXT_SCAN, true)
+            .setAction(ACTION_ALARM + "." + due)
+            .putExtra(MainActivity.REMINDER_AT, autoStarted ? 0L : due)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                 | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pending = PendingIntent.getActivity(context,
             MainActivity.BABY_SHARK_NOTIFICATION_ID, open,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(context, MainActivity.BABY_SHARK_NOTIFICATION_CHANNEL)
             : new Notification.Builder(context);

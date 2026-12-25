@@ -1,7 +1,5 @@
 package vn.url24p24.m3u8;
 
-import android.util.Base64;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -35,9 +33,7 @@ final class GitHubPlaylist {
     // The playlist and the generated undone report remain in iOSPremium.
     private static final String CHANNEL_REFERENCE_URL = "https://raw.githubusercontent.com/thanhthovn/urlm3u8/"
         + BRANCH + "/" + CHANNEL_REFERENCE_FILE_NAME;
-    private static final String CONTENTS_API_BASE_URL = "https://api.github.com/repos/thanhthovn/iOSPremium/contents/";
-    private static final String OUTPUT_API_URL = CONTENTS_API_BASE_URL + OUTPUT_FILE_NAME;
-    private static final String UNDONE_API_URL = CONTENTS_API_BASE_URL + UNDONE_FILE_NAME;
+    private static final String GIT_API = "https://api.github.com/repos/thanhthovn/iOSPremium/git/";
 
     private GitHubPlaylist() {}
 
@@ -103,95 +99,112 @@ final class GitHubPlaylist {
     }
 
     static void publish(String token, ForLongReport report) throws IOException {
-        if (report.sourceRevision.isEmpty()) {
-            throw new IOException("Hãy chạy lại OverThinking để tạo bản M3U từ nguồn hiện tại.");
-        }
-        String authorization = token == null ? "" : token.trim();
-        if (!authorization.matches("[!-~]+")) {
+        publish(token, report, () -> true);
+    }
+
+    // Only the final non-forced ref update makes either file visible on main.
+    static void publish(String token, ForLongReport report, java.util.function.BooleanSupplier active)
+        throws IOException {
+        if (token == null || !token.matches("[!-~]+")) {
             throw new IOException("Hãy nhập token GitHub hợp lệ.");
+        }
+        if (report.sourceRevision.isEmpty()) {
+            throw new IOException("Hãy quét lại để lấy phiên bản M3U hiện tại.");
         }
         byte[] content = report.playlist.getBytes(StandardCharsets.UTF_8);
         if (content.length == 0 || content.length > FILE_LIMIT) {
             throw new IOException("Cần bản M3U có nội dung và không vượt quá 1 MB.");
         }
-        String sha = requestOutput(authorization, null);
-        if (!blobRevision(content).equals(sha)) {
-            if (!report.sourceRevision.equals(sha)) {
-                throw new IOException("Tệp trên GitHub đã thay đổi. Hãy chạy lại OverThinking trước khi đẩy.");
-            }
-            byte[] body;
-            try {
-                JSONObject payload = new JSONObject()
-                    .put("message", "Update " + OUTPUT_FILE_NAME)
-                    .put("content", Base64.encodeToString(content, Base64.NO_WRAP))
-                    .put("branch", BRANCH)
-                    .put("sha", sha);
-                body = payload.toString().getBytes(StandardCharsets.UTF_8);
-            } catch (JSONException invalid) {
-                throw new IOException("Không tạo được nội dung tải lên GitHub.");
-            }
-            requestOutput(authorization, body);
-        }
-        publishUndone(authorization, report);
-    }
-
-    private static String requestOutput(String token, byte[] body) throws IOException {
-        return requestFile(token, OUTPUT_FILE_NAME, body);
-    }
-
-    private static String requestUndone(String token, byte[] body) throws IOException {
-        return requestFile(token, UNDONE_FILE_NAME, body);
-    }
-
-    static void publishUndone(String token, ForLongReport report) throws IOException {
-        byte[] content;
         try {
-            JSONArray channelsIn = new JSONArray();
-            JSONArray channelsOut = new JSONArray();
-            for (int index = 0; index < report.skipped.size(); index++) {
-                int order = index < report.skippedOrders.size() ? report.skippedOrders.get(index) : -1;
-                if (order > 0) {
-                    channelsIn.put(order + ". " + report.skipped.get(index));
-                } else {
-                    channelsOut.put(report.skipped.get(index));
+            String head = sha(request(token, "GET", "ref/heads/" + BRANCH, null, active)
+                .getJSONObject("object"));
+            String base = sha(request(token, "GET", "commits/" + head, null, active)
+                .getJSONObject("tree"));
+            JSONObject root = request(token, "GET", "trees/" + base, null, active);
+            if (root.optBoolean("truncated")) {
+                throw new IOException("Danh sách tệp GitHub không đầy đủ.");
+            }
+            JSONArray files = root.getJSONArray("tree");
+            String current = null;
+            for (int i = 0; i < files.length(); i++) {
+                JSONObject file = files.getJSONObject(i);
+                if (OUTPUT_FILE_NAME.equals(file.optString("path"))) {
+                    current = sha(file);
+                    break;
                 }
             }
-            SimpleDateFormat timestamp = new SimpleDateFormat("dd/MM/yyyy '·' HH:mm:ss", Locale.ROOT);
-            timestamp.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
-            JSONObject state = new JSONObject()
-                .put("last_push_at", timestamp.format(new Date()))
-                .put("timezone", "Asia/Ho_Chi_Minh (UTC+07:00)")
-                .put("undone_count", report.skipped.size())
-                .put("channels-in", channelsIn)
-                .put("channels-out", channelsOut);
-            content = state.toString(2).getBytes(StandardCharsets.UTF_8);
-        } catch (JSONException invalid) {
-            throw new IOException("Không tạo được " + UNDONE_FILE_NAME + ".");
-        }
-        String sha = requestUndone(token, null);
-        try {
-            JSONObject payload = new JSONObject()
-                .put("message", "Update " + UNDONE_FILE_NAME)
-                .put("content", Base64.encodeToString(content, Base64.NO_WRAP))
-                .put("branch", BRANCH);
-            if (sha != null) {
-                payload.put("sha", sha);
+            JSONArray changes = new JSONArray();
+            if (!blobRevision(content).equals(current)) {
+                if (!report.sourceRevision.equals(current) || report.changes.isEmpty()) {
+                    throw new IOException("Playlist trên GitHub đã thay đổi. Hãy quét lại.");
+                }
+                changes.put(entry(OUTPUT_FILE_NAME, report.playlist));
             }
-            requestUndone(token, payload.toString().getBytes(StandardCharsets.UTF_8));
+            changes.put(entry(UNDONE_FILE_NAME, undone(report)));
+            String tree = sha(request(token, "POST", "trees", new JSONObject()
+                .put("base_tree", base).put("tree", changes), active));
+            if (tree.equals(base)) {
+                return;
+            }
+            String commit = sha(request(token, "POST", "commits", new JSONObject()
+                .put("message", changes.length() == 1 ? "Update undone.json" : "Update playlist and undone.json")
+                .put("tree", tree).put("parents", new JSONArray().put(head)), active));
+            JSONObject result = request(token, "PATCH", "refs/heads/" + BRANCH,
+                new JSONObject().put("sha", commit).put("force", false), active);
+            if (!commit.equals(sha(result.getJSONObject("object")))) {
+                throw new IOException("Chưa xác nhận được commit trên GitHub.");
+            }
         } catch (JSONException invalid) {
-            throw new IOException("Không tạo được nội dung tải lên " + UNDONE_FILE_NAME + ".");
+            throw new IOException("Dữ liệu GitHub không hợp lệ.", invalid);
         }
     }
 
-    private static String requestFile(String token, String fileName, byte[] body) throws IOException {
-        boolean read = body == null;
-        String apiUrl = UNDONE_FILE_NAME.equals(fileName) ? UNDONE_API_URL : OUTPUT_API_URL;
-        URL url = new URL(apiUrl + (read ? "?ref=" + BRANCH : ""));
+    private static String sha(JSONObject object) throws IOException {
+        String value = object.optString("sha");
+        if (!value.matches("[0-9a-f]{40}")) {
+            throw new IOException("Không xác định được phiên bản GitHub.");
+        }
+        return value;
+    }
+
+    private static JSONObject entry(String path, String text) throws JSONException {
+        return new JSONObject().put("path", path).put("mode", "100644")
+            .put("type", "blob").put("content", text);
+    }
+
+    private static String undone(ForLongReport report) throws JSONException {
+        JSONArray channelsIn = new JSONArray();
+        JSONArray channelsOut = new JSONArray();
+        for (int index = 0; index < report.skipped.size(); index++) {
+            int order = index < report.skippedOrders.size() ? report.skippedOrders.get(index) : -1;
+            if (order > 0) {
+                channelsIn.put(order + ". " + report.skipped.get(index));
+            } else {
+                channelsOut.put(report.skipped.get(index));
+            }
+        }
+        SimpleDateFormat timestamp = new SimpleDateFormat("dd/MM/yyyy '·' HH:mm:ss", Locale.ROOT);
+        timestamp.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
+        JSONObject state = new JSONObject()
+            .put("last_push_at", timestamp.format(new Date()))
+            .put("timezone", "Asia/Ho_Chi_Minh (UTC+07:00)")
+            .put("undone_count", report.skipped.size())
+            .put("channels-in", channelsIn)
+            .put("channels-out", channelsOut);
+        return state.toString(2);
+    }
+
+    private static JSONObject request(String token, String method, String path, JSONObject payload,
+        java.util.function.BooleanSupplier active) throws IOException, JSONException {
+        if (!active.getAsBoolean()) {
+            throw new IOException("Đã dừng Scan.");
+        }
+        URL url = new URL(GIT_API + path);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         int status;
         byte[] response = null;
         try {
-            connection.setRequestMethod(read ? "GET" : "PUT");
+            connection.setRequestMethod(method);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             connection.setConnectTimeout(12000);
@@ -200,16 +213,20 @@ final class GitHubPlaylist {
             connection.setRequestProperty("Accept", "application/vnd.github+json");
             connection.setRequestProperty("X-GitHub-Api-Version", "2026-03-10");
             connection.setRequestProperty("Authorization", "Bearer " + token);
-            if (!read) {
+            if (payload != null) {
+                byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                 connection.setFixedLengthStreamingMode(body.length);
+                if (!active.getAsBoolean()) {
+                    throw new IOException("Đã dừng Scan.");
+                }
                 try (OutputStream output = connection.getOutputStream()) {
                     output.write(body);
                 }
             }
             status = connection.getResponseCode();
-            if (read && status == HttpURLConnection.HTTP_OK) {
+            if (status == HttpURLConnection.HTTP_OK || status == HttpURLConnection.HTTP_CREATED) {
                 try (InputStream input = connection.getInputStream()) {
                     response = readLimited(input, API_RESPONSE_LIMIT);
                 }
@@ -221,45 +238,26 @@ final class GitHubPlaylist {
         } finally {
             connection.disconnect();
         }
-        if (read && status == HttpURLConnection.HTTP_NOT_FOUND) {
-            return null;
-        }
-        if (!read && (status == HttpURLConnection.HTTP_OK || status == HttpURLConnection.HTTP_CREATED)) {
-            return null;
-        }
-        if (status != HttpURLConnection.HTTP_OK) {
-            throw uploadError(status, fileName);
+        if (status != HttpURLConnection.HTTP_OK && status != HttpURLConnection.HTTP_CREATED) {
+            throw uploadError(status);
         }
         if (response == null) {
-            throw new IOException("Phản hồi thông tin tệp từ GitHub vượt giới hạn.");
+            throw new IOException("Phản hồi GitHub vượt giới hạn.");
         }
-        try {
-            JSONObject file = new JSONObject(new String(response, StandardCharsets.UTF_8));
-            String sha = file.getString("sha");
-            if ("file".equals(file.optString("type")) && sha.matches("[0-9a-f]{40}")) {
-                return sha;
-            }
-        } catch (JSONException invalid) {
-            // The response must identify the current file revision before replacing it.
-        }
-        throw new IOException("Không xác định được phiên bản của " + fileName + " trên GitHub.");
+        return new JSONObject(new String(response, StandardCharsets.UTF_8));
     }
 
     private static IOException uploadError(int status) {
-        return uploadError(status, OUTPUT_FILE_NAME);
-    }
-
-    private static IOException uploadError(int status, String fileName) {
         if (status == HttpURLConnection.HTTP_UNAUTHORIZED) {
             return new IOException("Token GitHub không hợp lệ hoặc đã hết hạn.");
         }
         if (status == HttpURLConnection.HTTP_FORBIDDEN || status == HttpURLConnection.HTTP_NOT_FOUND) {
             return new IOException("Kiểm tra quyền Contents Read and write của token cho repo iOSPremium.");
         }
-        if (status == HttpURLConnection.HTTP_CONFLICT) {
-            return new IOException("Tệp trên GitHub vừa thay đổi. Hãy chạy lại OverThinking trước khi đẩy.");
+        if (status == HttpURLConnection.HTTP_CONFLICT || status == 422) {
+            return new IOException("GitHub từ chối cập nhật. Kiểm tra nhánh main và quét lại (HTTP " + status + ").");
         }
-        return new IOException("Không đẩy được " + fileName + " lên GitHub (HTTP " + status + ").");
+        return new IOException("Không cập nhật được GitHub (HTTP " + status + ").");
     }
 
     private static byte[] readLimited(InputStream input, int limit) throws IOException {

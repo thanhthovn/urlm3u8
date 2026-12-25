@@ -8,7 +8,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -39,10 +38,6 @@ final class ForLongReport {
         this.skippedOrders = Collections.unmodifiableList(orderCopy);
         this.playlist = playlist;
         this.sourceRevision = sourceRevision;
-    }
-
-    static ForLongReport from(int failed, PlaylistMaintenance.Rewrite draft, String sourceRevision) {
-        return from(failed, draft, sourceRevision, null);
     }
 
     static ForLongReport from(int failed, PlaylistMaintenance.Rewrite draft, String sourceRevision,
@@ -78,46 +73,6 @@ final class ForLongReport {
         } catch (IOException | RuntimeException error) {
             file.failWrite(output);
             throw error;
-        }
-    }
-
-    static synchronized ForLongReport load(Context context) throws IOException {
-        byte[] content;
-        try {
-            content = reportFile(context).readFully();
-        } catch (FileNotFoundException missing) {
-            throw new FileNotFoundException("Chưa có báo cáo. Hãy chạy Tunning trước.");
-        }
-
-        try {
-            JSONObject state = new JSONObject(new String(content, StandardCharsets.UTF_8));
-            int failed = state.getInt("failed");
-            JSONArray changes = state.getJSONArray("changes");
-            JSONArray skipped = state.getJSONArray("skipped");
-            int version = state.getInt("version");
-            if ((version != 1 && version != VERSION) || failed != (long) changes.length() + skipped.length()) {
-                throw new JSONException("Invalid report version or totals");
-            }
-
-            List<PlaylistMaintenance.Change> fixedChannels = new ArrayList<>();
-            for (int index = 0; index < changes.length(); index++) {
-                JSONObject change = changes.getJSONObject(index);
-                fixedChannels.add(new PlaylistMaintenance.Change(change.getString("name"), change.getString("url")));
-            }
-            List<String> skippedChannels = new ArrayList<>();
-            for (int index = 0; index < skipped.length(); index++) {
-                skippedChannels.add(skipped.getString(index));
-            }
-            List<Integer> skippedOrders = new ArrayList<>();
-            JSONArray orderArray = state.optJSONArray("skippedOrders");
-            for (int index = 0; index < skipped.length(); index++) {
-                skippedOrders.add(orderArray != null && index < orderArray.length()
-                    ? orderArray.optInt(index, -1) : -1);
-            }
-            return new ForLongReport(failed, fixedChannels, skippedChannels, skippedOrders,
-                state.getString("playlist"), state.optString("sourceRevision"));
-        } catch (JSONException error) {
-            throw new IOException("Báo cáo Tunning không hợp lệ. Hãy chạy lại Tunning.", error);
         }
     }
 

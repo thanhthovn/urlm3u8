@@ -145,22 +145,12 @@ final class PlaylistMaintenance {
 
     private PlaylistMaintenance() {}
 
-    static String canonicalSourceUrl(String url) {
-        if (url.equals("https://github.com/thanhthovn/iOSPremium/blob/main/" + PLAYLIST_FILE_NAME)
-            || url.equals("https://raw.githubusercontent.com/thanhthovn/iOSPremium/main/" + PLAYLIST_FILE_NAME)) {
-            return SOURCE_URL;
-        }
-        return url;
-    }
-
     static final class Balance {
         final String sourceUrl;
-        final int passed;
         final List<Failure> failures;
 
-        Balance(String sourceUrl, int passed, List<Failure> failures) {
+        Balance(String sourceUrl, List<Failure> failures) {
             this.sourceUrl = sourceUrl;
-            this.passed = passed;
             this.failures = failures;
         }
     }
@@ -210,19 +200,11 @@ final class PlaylistMaintenance {
         }
     }
 
-    static synchronized String readBalanceForPreview(Context context) throws IOException {
-        try {
-            return readBalance(context).toString(2);
-        } catch (JSONException error) {
-            throw new IOException("Không đọc được balance.json. Hãy chạy lại OverThinking.", error);
-        }
-    }
-
     static synchronized Balance loadBalance(Context context) throws IOException {
         try {
             JSONObject state = readBalance(context);
             if (state.getInt("version") != 1) {
-                throw new IOException("Phiên bản balance.json không tương thích. Hãy chạy lại OverThinking.");
+                throw new IOException("Phiên bản balance.json không tương thích. Hãy chạy lại Scan.");
             }
             JSONArray channels = state.getJSONArray("channels");
             List<Failure> failures = new ArrayList<>();
@@ -233,9 +215,9 @@ final class PlaylistMaintenance {
                     channel.optBoolean("declaredName", true),
                     channel.isNull("tvgId") ? null : channel.getString("tvgId")));
             }
-            return new Balance(state.optString("sourceUrl", SOURCE_URL), state.optInt("passed", -1), failures);
+            return new Balance(state.optString("sourceUrl", SOURCE_URL), failures);
         } catch (JSONException error) {
-            throw new IOException("Không đọc được balance.json. Hãy chạy lại OverThinking.", error);
+            throw new IOException("Không đọc được balance.json. Hãy chạy lại Scan.", error);
         }
     }
 
@@ -243,7 +225,7 @@ final class PlaylistMaintenance {
         try {
             return new JSONObject(new String(balanceFile(context).readFully(), StandardCharsets.UTF_8));
         } catch (FileNotFoundException missing) {
-            throw new FileNotFoundException("Chưa có " + BALANCE_FILE_NAME + ". Hãy chạy OverThinking trước.");
+            throw new FileNotFoundException("Chưa có " + BALANCE_FILE_NAME + ". Hãy chạy Scan trước.");
         }
     }
 

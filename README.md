@@ -12,23 +12,29 @@
 2. Chọn kênh hoặc bấm phát trong trang. Link tìm được hiện phía dưới cùng tên kênh và chất lượng video nếu xác định được.
 3. Chạm vào URL để sao chép. Bấm **▶** màu tím để mở URL trong trình duyệt mặc định của thiết bị.
 
-Danh sách hiện tối đa 5 dòng cùng lúc. Vuốt trong danh sách để xem thêm. Bấm biểu tượng cạnh nút **OK** để đổi giữa chế độ máy tính và điện thoại.
+Danh sách hiển thị tối đa 5 dòng. Kéo thanh ngang để thu gọn hoặc mở rộng. Đổi chế độ PC/Mobile trong **Cài đặt → Yêu cầu trang web cho máy tính**.
 
 Một số link livestream có thời hạn hoặc cần phiên đăng nhập của trang nguồn.
 
 ### Sửa playlist với URL m3u8 Scan
 
-1. Màn hình chính có nút ngang **ACTION** ở giữa để kiểm tra `TVThanhTho.m3u`; góc phải trên là nút **Cài đặt** để chọn thời gian, giao diện Web, User-Agent, âm thanh và token.
-2. App tự đọc balance, Tunning các kênh lỗi và cập nhật bản M3U. Khi toàn bộ lượt Scan hoàn tất, trạng thái hiển thị tổng thời gian thực hiện từ lúc Dò kênh đến lúc cập nhật xong theo dạng `Xs`, cùng số kênh đã sửa.
-3. Với playlist `TVThanhTho.m3u`, app dùng token đã lưu để Push đồng thời `TVThanhTho.m3u` và `undone.json` lên GitHub rồi báo kết quả. Nếu không có URL M3U mới, chu trình tự động vẫn cập nhật `undone.json` để danh sách lỗi không bị cũ. Khi cần, có thể mở lại bản M3U hoàn chỉnh từ báo cáo; nút **Mở RAW** mở playlist RAW bằng trình duyệt mặc định.
+1. Bấm **ACTION** để quét `TVThanhTho.m3u`. Lần đầu, nhập token GitHub có quyền **Contents: Read and write** cho repo `iOSPremium` hoặc chọn **Nhập school.txt**, rồi bấm **Lưu và START**. Giữ tệp token riêng trên thiết bị.
+2. App kiểm tra các kênh rồi tự tìm link thay thế cho kênh lỗi. Nếu có thay đổi, app cập nhật playlist và `undone.json` trong cùng một commit. Nếu không có link mới, app chỉ cập nhật `undone.json`.
+3. Bấm **Xem kết quả vừa chạy xong** để xem số kênh lỗi, đã sửa và chưa sửa. Khung M3U chỉ hiện khi có thay thế. **Mở RAW** mở bản trên GitHub, có thể khác bản xem trước nếu push lỗi.
+4. Bấm **STOP** để dừng quét và hủy lịch. Yêu cầu cập nhật nhánh đã gửi tới GitHub trước khi dừng vẫn có thể hoàn tất.
 
 ### URL m3u8 Scan tự động
 
-Sau khi một lượt quét, Tunning và push hoàn tất, app hẹn giờ cho lượt kế tiếp nhưng không quét nền. Khi hết giờ, app luôn tạo thông báo. Nếu app vẫn mở trước màn hình và màn hình đang sáng, lượt kế tiếp cũng tự bắt đầu ngay; thông báo ghi lượt đang tự chạy. Nếu app đã đóng, ở nền hoặc màn hình khóa, người dùng chạm thông báo để mở app và chạy lượt kế tiếp. Mở app từ biểu tượng không tự chạy. Bấm nút tên app để đóng hẳn sẽ hủy lịch đang chờ.
+App tính giờ từ lúc kết thúc lượt quét. Khi đến hạn, nếu app đang ở phía trước và màn hình sáng, app tự chạy lượt mới. Nếu app ở nền hoặc màn hình khóa, chạm thông báo đúng lượt để chạy tiếp. Thông báo của lượt đã tự chạy chỉ mở app. Mở app từ biểu tượng không tự chạy. Bấm tên app để đóng và hủy lịch.
 
 Lần đầu mở app, Android sẽ hỏi quyền thông báo. Sau khi cấp quyền, app mở thẳng trang cài đặt thông báo của URL m3u8 để kiểm tra mục **URL m3u8 Scan**. Android 12 trở lên có thể hỏi thêm quyền **Alarms & reminders**; nên bật quyền này để thông báo theo đúng mốc giờ khi màn hình khóa. Nếu không bật, Android có thể trì hoãn thông báo do chế độ tiết kiệm pin.
 
-Nút **ACTION** nằm giữa tên app và **Cài đặt** trên thanh trên cùng, nền vàng, chữ đỏ và viền xanh lá. Khi lịch bật, ACTION ẩn đi và **STOP** nhỏ nền vàng, chữ đỏ, viền xanh lá nằm cạnh dòng trạng thái để dừng. Nút **Cài đặt** mở các mục **Chu trình Scan: Mỗi 5 phút/Mỗi 1 giờ/Mỗi 3 giờ/Mỗi 6 giờ/Mỗi 12 giờ** (mặc định 3 giờ), **Giao diện: MacOS sáng/Xanh quân đội**, **Yêu cầu trang web cho máy tính: Bật/Tắt**, **Trình duyệt: Safari macOS/Chrome PC/Firefox PC**, **Âm thanh Web: Bật/Tắt** và **Nhập token GitHub**. Khi hết giờ, app luôn gửi thông báo; nếu app còn mở và màn hình sáng thì tự chạy lượt kế tiếp, còn app nền/đã đóng thì chạm thông báo để mở và chạy. **Giao diện: MacOS sáng** đổi nền app sang nền sáng, bảng trắng, chữ tối; **Xanh quân đội** là giao diện nền tối mặc định. Lựa chọn được lưu trên thiết bị và áp dụng sau khi app tải lại. Không đổi giao diện trong lúc chu trình đang chạy. Khi bật yêu cầu trang web cho máy tính, WebView dùng viewport rộng và User-Agent desktop để yêu cầu layout PC tương tự “Request Desktop Website” của Safari; khi tắt, trang dùng giao diện mobile. Nút này tự đóng bảng Cài đặt rồi tải lại trang. Nút âm thanh cũng áp dụng trạng thái rồi tự đóng bảng. User-Agent được lưu trên thiết bị; khi chọn lại, trang Web đang mở sẽ tải lại để nhận diện theo lựa chọn mới. Trạng thái có viền và đồng hồ đếm ngược hiển thị trực tiếp trên màn hình chính; mục đổi thời gian bị khóa trong lúc chu trình đang chạy. Kết thúc lượt, nút xem kết quả mở một cửa sổ gồm báo cáo ở trên và bản M3U đã thay thế ở dưới. Ba ô thống kê trong báo cáo giữ cùng chiều ngang, chiều cao gọn hơn khoảng 80% và không còn tiêu đề “Báo cáo lần chạy”. Hộp token dùng nút **Lưu và START/Lưu token** màu vàng chữ đỏ; **Nhập school.txt** và **Hủy** nằm cùng một hàng, có khoảng cách rõ với nút lưu. Token được yêu cầu khi chạy chu trình ACTION tự động hoặc khi người dùng mở mục Nhập token GitHub, rồi được lưu mã hóa trên thiết bị. Mỗi lượt sẽ kiểm tra `TVThanhTho.m3u`, tự Tunning link lỗi và push bản cập nhật lên `iOSPremium`. Nếu đang quét mà rời màn hình, lượt đang chạy sẽ STOP an toàn. Bấm tên app để đóng hẳn sẽ hủy lịch đang chờ.
+### Cài đặt
+
+- **Chu trình Scan** có các mức 5 phút, 1 giờ, 3 giờ (mặc định), 6 giờ và 12 giờ. Trong lúc quét, app khóa mục đổi thời gian và giao diện. Rời màn hình quét sẽ dừng lượt đang chạy.
+- **Giao diện** gồm Xanh quân đội (mặc định) và MacOS sáng.
+- **Yêu cầu trang web cho máy tính**, **Trình duyệt** và **Âm thanh Web** điều chỉnh WebView. Trang nguồn vẫn có thể giới hạn thiết bị hỗ trợ.
+- **Nhập token GitHub** cho phép thay token. Bấm **Lưu token** để lưu mã hóa trên thiết bị.
 
 Trong bản M3U xem trước, block của kênh đã thay link được tô xanh lá để dễ nhận biết.
 
