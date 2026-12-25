@@ -155,7 +155,6 @@ public final class MainActivity extends Activity {
     private static final String BABY_SHARK_PREFS = "baby_shark";
     private static final String BABY_SHARK_INTERVAL = "interval_minutes";
     private static final String BABY_SHARK_ENABLED = "enabled";
-    private static final String BABY_SHARK_RUN_COUNT = "run_count";
     private static final String BABY_SHARK_ALARM_AT = "next_alarm_at";
     private static final String BABY_SHARK_ALARM_TRIGGERED = "alarm_triggered";
     static final String BABY_SHARK_RUN_NEXT_SCAN = "run_next_scan";
@@ -1319,16 +1318,6 @@ public final class MainActivity extends Activity {
         updateBabySharkButton();
     }
 
-    private int babySharkRunCount() {
-        return Math.max(0, babySharkPreferences().getInt(BABY_SHARK_RUN_COUNT, 0));
-    }
-
-    private int incrementBabySharkRunCount() {
-        int next = babySharkRunCount() + 1;
-        babySharkPreferences().edit().putInt(BABY_SHARK_RUN_COUNT, next).apply();
-        return next;
-    }
-
     private boolean babySharkEnabled() {
         return babySharkPreferences().getBoolean(BABY_SHARK_ENABLED, false);
     }
@@ -1661,7 +1650,6 @@ public final class MainActivity extends Activity {
         updateBabySharkCountdown();
         babySharkRun = true;
         babySharkRunStartedAt = SystemClock.elapsedRealtime();
-        incrementBabySharkRunCount();
         if (requireToken) {
             babySharkManualRun = false;
         }
@@ -1731,28 +1719,24 @@ public final class MainActivity extends Activity {
         }
         updateBabySharkPanelVisibility();
         if (babySharkRun) {
-            babySharkCountdownView.setText("[" + babySharkRunCount()
-                + "] Đang chạy chu trình URL m3u8 Scan…");
+            babySharkCountdownView.setText("Đang chạy chu trình URL m3u8 Scan…");
             return;
         }
-        String runPrefix = "[" + babySharkRunCount() + "] ";
         int interval = babySharkInterval();
         if (!babySharkEnabled() || interval == BABY_SHARK_OFF) {
             babySharkCountdownView.setText("Lịch đang tắt.");
             return;
         }
         if (interval == BABY_SHARK_ON_OPEN) {
-            babySharkCountdownView.setText(runPrefix + "Lượt tiếp theo: khi mở app.");
+            babySharkCountdownView.setText("Lượt tiếp theo: khi mở app.");
             return;
         }
         if (babySharkPreferences().getBoolean(BABY_SHARK_ALARM_TRIGGERED, false)) {
-            babySharkCountdownView.setText(runPrefix
-                + "Đã đến giờ — chạm thông báo để chạy lượt tiếp theo.");
+            babySharkCountdownView.setText("Đã đến giờ — chạm thông báo để chạy lượt tiếp theo.");
             return;
         }
         if (babySharkNextRunAt <= 0) {
-            babySharkCountdownView.setText(runPrefix
-                + "Đang chờ thông báo cho lượt tiếp theo.");
+            babySharkCountdownView.setText("Đang chờ thông báo cho lượt tiếp theo.");
             return;
         }
         long remaining = Math.max(0, babySharkNextRunAt - SystemClock.elapsedRealtime());
@@ -1761,7 +1745,7 @@ public final class MainActivity extends Activity {
         long minutes = (seconds % 3600) / 60;
         long rest = seconds % 60;
         babySharkCountdownView.setText(String.format(Locale.ROOT,
-            runPrefix + "Lượt tiếp theo sau %02d:%02d:%02d", hours, minutes, rest));
+            "Lượt tiếp theo sau %02d:%02d:%02d", hours, minutes, rest));
     }
 
     private void updateBabySharkPanelVisibility() {
