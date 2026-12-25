@@ -1279,20 +1279,35 @@ public final class MainActivity extends Activity {
     private void askBabySharkToken(int interval, boolean startAfterSave, boolean enableSchedule) {
         EditText field = new EditText(this);
         field.setHint("Token GitHub");
+        field.setTextColor(TEXT);
+        field.setHintTextColor(MUTED);
+        field.setPadding(dp(12), 0, dp(12), 0);
+        field.setBackground(rounded(PANEL, BORDER));
         field.setSingleLine(true);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        FrameLayout content = new FrameLayout(this);
-        content.setPadding(dp(20), dp(8), dp(20), 0);
-        content.addView(field, new FrameLayout.LayoutParams(-1, -2));
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Token cho URL m3u8 Scan")
-            .setMessage("Nhập token GitHub có quyền Contents: Read and write. Token sẽ được lưu mã hóa trên thiết bị để URL m3u8 Scan tự cập nhật TVThanhTho.m3u.")
-            .setView(content)
-            .setNegativeButton("Hủy", null)
-            .setNeutralButton("Nhập school.txt", null)
-            .setPositiveButton(startAfterSave ? "Lưu và START" : "Lưu token", null)
-            .create();
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(12), dp(16), dp(12));
+        TextView title = label("Token cho URL m3u8 Scan", 19, TEXT);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setPadding(dp(4), 0, dp(4), dp(8));
+        content.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        TextView message = label("Nhập token GitHub có quyền Contents: Read and write. "
+            + "Token sẽ được lưu mã hóa trên thiết bị để URL m3u8 Scan tự cập nhật TVThanhTho.m3u.",
+            13, MUTED);
+        message.setPadding(dp(4), 0, dp(4), dp(10));
+        content.addView(message, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(field, new LinearLayout.LayoutParams(-1, dp(46)));
+        Space gap = new Space(this);
+        content.addView(gap, new LinearLayout.LayoutParams(1, dp(10)));
+        Button save = action(startAfterSave ? "Lưu và START" : "Lưu token", true);
+        Button school = action("Nhập school.txt", false);
+        Button cancel = action("Hủy", false);
+        content.addView(save, new LinearLayout.LayoutParams(-1, dp(44)));
+        content.addView(school, new LinearLayout.LayoutParams(-1, dp(44)));
+        content.addView(cancel, new LinearLayout.LayoutParams(-1, dp(44)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(content).create();
         gitHubTokenField = field;
         gitHubSchoolToken = null;
         dialog.setOnDismissListener(ignored -> {
@@ -1302,14 +1317,15 @@ public final class MainActivity extends Activity {
             }
         });
         dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> chooseGitHubTokenFile());
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+        school.setOnClickListener(view -> chooseGitHubTokenFile());
+        cancel.setOnClickListener(view -> dialog.dismiss());
+        save.setOnClickListener(view -> {
             String token = field.getText().toString().trim();
             if (!token.matches("[!-~]+")) {
                 field.setError("Hãy nhập token GitHub hợp lệ.");
                 return;
             }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            save.setEnabled(false);
             field.setEnabled(false);
             boolean fromSchoolFile = token.equals(gitHubSchoolToken);
             maintenanceWorker.execute(() -> {
@@ -1333,7 +1349,7 @@ public final class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         if (!isFinishing() && !isDestroyed()) {
                             field.setEnabled(true);
-                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            save.setEnabled(true);
                             field.setError(TextUtils.isEmpty(error.getMessage())
                                 ? "Không lưu được token trên thiết bị." : error.getMessage());
                         }
@@ -1341,6 +1357,11 @@ public final class MainActivity extends Activity {
                 }
             });
         });
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(rounded(BACKGROUND, BORDER));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private boolean hasStoredGitHubToken() {
@@ -2574,6 +2595,10 @@ public final class MainActivity extends Activity {
         EditText field = new EditText(this);
         field.setHint("Token GitHub");
         field.setContentDescription("Token GitHub");
+        field.setTextColor(TEXT);
+        field.setHintTextColor(MUTED);
+        field.setPadding(dp(12), 0, dp(12), 0);
+        field.setBackground(rounded(PANEL, BORDER));
         field.setSingleLine(true);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
@@ -2581,19 +2606,29 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 26) {
             field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         }
-        FrameLayout content = new FrameLayout(this);
-        content.setPadding(dp(20), dp(8), dp(20), 0);
-        content.addView(field, new FrameLayout.LayoutParams(-1, -2));
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Push lên GitHub")
-            .setMessage("Cập nhật " + GitHubPlaylist.OUTPUT_FILE_NAME + " và " + GitHubPlaylist.UNDONE_FILE_NAME
-                + " trên nhánh main của thanhthovn/iOSPremium. "
-                + "Dùng token có quyền Contents: Read and write. Token được lưu mã hóa trên thiết bị sau khi xác nhận.")
-            .setView(content)
-            .setNegativeButton("Hủy", null)
-            .setNeutralButton("Chọn school.txt", null)
-            .setPositiveButton("Push lên GitHub", null)
-            .create();
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(12), dp(16), dp(12));
+        TextView title = label("Push lên GitHub", 19, TEXT);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setPadding(dp(4), 0, dp(4), dp(8));
+        content.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        TextView message = label("Cập nhật " + GitHubPlaylist.OUTPUT_FILE_NAME + " và "
+            + GitHubPlaylist.UNDONE_FILE_NAME + " trên nhánh main của thanhthovn/iOSPremium. "
+            + "Dùng token có quyền Contents: Read and write. Token được lưu mã hóa trên thiết bị sau khi xác nhận.",
+            13, MUTED);
+        message.setPadding(dp(4), 0, dp(4), dp(10));
+        content.addView(message, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(field, new LinearLayout.LayoutParams(-1, dp(46)));
+        Space gap = new Space(this);
+        content.addView(gap, new LinearLayout.LayoutParams(1, dp(10)));
+        Button push = action("Push lên GitHub", true);
+        Button school = action("Chọn school.txt", false);
+        Button cancel = action("Hủy", false);
+        content.addView(push, new LinearLayout.LayoutParams(-1, dp(44)));
+        content.addView(school, new LinearLayout.LayoutParams(-1, dp(44)));
+        content.addView(cancel, new LinearLayout.LayoutParams(-1, dp(44)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(content).create();
         gitHubTokenField = field;
         gitHubSchoolToken = null;
         dialog.setOnDismissListener(ignored -> {
@@ -2604,8 +2639,9 @@ public final class MainActivity extends Activity {
             }
         });
         dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> chooseGitHubTokenFile());
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+        school.setOnClickListener(view -> chooseGitHubTokenFile());
+        cancel.setOnClickListener(view -> dialog.dismiss());
+        push.setOnClickListener(view -> {
             String token = field.getText().toString().trim();
             if (token.isEmpty()) {
                 field.setError("Chọn school.txt hoặc nhập token GitHub.");
@@ -2620,6 +2656,11 @@ public final class MainActivity extends Activity {
             preview.dismiss();
             uploadUpdatedPlaylist(token, fromSchoolFile, report);
         });
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(rounded(BACKGROUND, BORDER));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
         Uri preferred = GitHubTokenStore.prefersSchoolFile(this) ? GitHubTokenFile.preferred(this) : null;
         loadGitHubToken(preferred, false);
     }
