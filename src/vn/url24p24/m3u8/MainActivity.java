@@ -3191,20 +3191,61 @@ public final class MainActivity extends Activity {
     private void openWebUserAgentSettings(Button display) {
         String[] choices = {"Safari macOS", "Chrome PC", "Firefox PC"};
         int[] selected = {webUserAgentMode()};
-        new AlertDialog.Builder(this)
-            .setTitle("User-Agent trình duyệt")
-            .setSingleChoiceItems(choices, selected[0], (dialog, which) -> {
-                selected[0] = which;
-                saveWebUserAgentMode(which);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(12), dp(16), dp(12));
+        TextView title = label("User-Agent trình duyệt", 19, TEXT);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setPadding(dp(4), 0, dp(4), dp(10));
+        content.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setView(content)
+            .create();
+        Button[] optionButtons = new Button[choices.length];
+        Runnable refreshOptions = () -> {
+            for (int index = 0; index < optionButtons.length; index++) {
+                Button option = optionButtons[index];
+                boolean active = index == selected[0];
+                option.setTextColor(active ? BACKGROUND : MINT);
+                option.setBackground(rounded(active ? MINT : PANEL, active ? MINT : BORDER));
+            }
+        };
+        for (int index = 0; index < choices.length; index++) {
+            final int choice = index;
+            Button option = action(choices[index], false);
+            option.setTextSize(15);
+            option.setGravity(Gravity.CENTER);
+            option.setContentDescription("Chọn " + choices[index]);
+            optionButtons[index] = option;
+            content.addView(option, new LinearLayout.LayoutParams(-1, dp(44)));
+            if (index + 1 < choices.length) {
+                Space gap = new Space(this);
+                content.addView(gap, new LinearLayout.LayoutParams(1, dp(6)));
+            }
+            option.setOnClickListener(view -> {
+                selected[0] = choice;
+                saveWebUserAgentMode(choice);
                 display.setText("Trình duyệt: " + webUserAgentLabel());
                 display.setContentDescription("User-Agent: " + webUserAgentLabel());
                 if (capturePage != null) {
                     openPage(capturePage);
                 }
+                refreshOptions.run();
                 dialog.dismiss();
-            })
-            .setNegativeButton("Đóng", null)
-            .show();
+            });
+        }
+        Space footerGap = new Space(this);
+        content.addView(footerGap, new LinearLayout.LayoutParams(1, dp(8)));
+        Button close = action("Đóng", false);
+        content.addView(close, new LinearLayout.LayoutParams(-1, dp(42)));
+        close.setOnClickListener(view -> dialog.dismiss());
+        refreshOptions.run();
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(rounded(BACKGROUND, BORDER));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.9f),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private boolean webAudioEnabled() {
