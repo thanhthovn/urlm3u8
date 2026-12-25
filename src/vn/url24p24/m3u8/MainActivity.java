@@ -1310,6 +1310,8 @@ public final class MainActivity extends Activity {
         school.setTextColor(Color.rgb(18, 35, 58));
         school.setBackground(rounded(SETTINGS_BUTTON_COLOR, SETTINGS_BUTTON_COLOR));
         content.addView(save, new LinearLayout.LayoutParams(-1, dp(44)));
+        Space actionGap = new Space(this);
+        content.addView(actionGap, new LinearLayout.LayoutParams(1, dp(6)));
         LinearLayout secondaryActions = new LinearLayout(this);
         secondaryActions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams schoolParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
