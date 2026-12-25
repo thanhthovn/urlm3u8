@@ -1100,11 +1100,11 @@ public final class MainActivity extends Activity {
         babySharkCountdownView.setVisibility(View.GONE);
         countdownRow.addView(babySharkCountdownView, new LinearLayout.LayoutParams(0, dp(44), 1f));
         babySharkStopButton = action("STOP", false);
-        babySharkStopButton.setTextSize(11);
-        babySharkStopButton.setTextColor(TEXT);
-        babySharkStopButton.setBackground(rounded(Color.rgb(220, 55, 45), Color.rgb(255, 120, 105)));
+        babySharkStopButton.setTextSize(16);
+        babySharkStopButton.setTextColor(Color.rgb(190, 45, 40));
+        babySharkStopButton.setBackground(rounded(MOBILE_BUTTON_COLOR, Color.rgb(70, 180, 95)));
         babySharkStopButton.setContentDescription("STOP, dừng chu trình URL m3u8 Scan");
-        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(dp(76), dp(44));
+        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(dp(114), dp(66));
         stopParams.leftMargin = dp(6);
         countdownRow.addView(babySharkStopButton, stopParams);
         content.addView(countdownRow, new LinearLayout.LayoutParams(-1, -2));
