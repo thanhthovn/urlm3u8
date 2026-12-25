@@ -68,6 +68,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.Space;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -1202,21 +1203,62 @@ public final class MainActivity extends Activity {
             }
         }
         final int[] selected = {checked};
-        new AlertDialog.Builder(this)
-            .setTitle("Thời gian URL m3u8 Scan")
-            .setSingleChoiceItems(choices, checked, (dialog, which) -> {
-                selected[0] = which;
-                int interval = minutes[which];
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(12), dp(16), dp(10));
+        TextView title = label("Thời gian URL m3u8 Scan", 19, TEXT);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setPadding(dp(4), 0, dp(4), dp(10));
+        content.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setView(content)
+            .create();
+        Button[] optionButtons = new Button[choices.length];
+        Runnable refreshOptions = () -> {
+            for (int index = 0; index < optionButtons.length; index++) {
+                Button option = optionButtons[index];
+                boolean active = index == selected[0];
+                option.setTextColor(active ? BACKGROUND : MINT);
+                option.setBackground(rounded(active ? MINT : PANEL, active ? MINT : BORDER));
+            }
+        };
+        for (int index = 0; index < choices.length; index++) {
+            final int choice = index;
+            Button option = action(choices[index], false);
+            option.setTextSize(15);
+            option.setGravity(Gravity.CENTER);
+            option.setContentDescription("Chọn " + choices[index]);
+            optionButtons[index] = option;
+            content.addView(option, new LinearLayout.LayoutParams(-1, dp(44)));
+            if (index + 1 < choices.length) {
+                Space gap = new Space(this);
+                content.addView(gap, new LinearLayout.LayoutParams(1, dp(6)));
+            }
+            option.setOnClickListener(view -> {
+                selected[0] = choice;
+                int interval = minutes[choice];
                 saveBabySharkInterval(interval);
                 display.setText("Chu trình Scan: " + babySharkLabel(interval));
                 display.setContentDescription("Cài Chu trình Scan, " + babySharkLabel(interval));
                 if (!babySharkRun) {
                     scheduleBabySharkTick();
                 }
+                refreshOptions.run();
                 dialog.dismiss();
-            })
-            .setNegativeButton("Đóng", null)
-            .show();
+            });
+        }
+        Space footerGap = new Space(this);
+        content.addView(footerGap, new LinearLayout.LayoutParams(1, dp(8)));
+        Button close = action("Đóng", false);
+        content.addView(close, new LinearLayout.LayoutParams(-1, dp(42)));
+        close.setOnClickListener(view -> dialog.dismiss());
+        refreshOptions.run();
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(rounded(BACKGROUND, BORDER));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.9f),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private void askBabySharkToken(int interval, boolean startAfterSave, boolean enableSchedule) {
