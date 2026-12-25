@@ -2020,8 +2020,6 @@ public final class MainActivity extends Activity {
 
     private LinearLayout addReportTotals(LinearLayout content) {
         LinearLayout totals = new LinearLayout(this);
-        int sidePadding = Math.round(getResources().getDisplayMetrics().widthPixels * 0.10f);
-        totals.setPadding(sidePadding, 0, sidePadding, 0);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(10);
         params.bottomMargin = dp(10);
