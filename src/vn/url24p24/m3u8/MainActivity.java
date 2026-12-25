@@ -1120,7 +1120,7 @@ public final class MainActivity extends Activity {
         babySharkStopButton.setTextColor(Color.rgb(190, 45, 40));
         babySharkStopButton.setBackground(rounded(MOBILE_BUTTON_COLOR, Color.rgb(70, 180, 95)));
         babySharkStopButton.setContentDescription("STOP, dừng chu trình URL m3u8 Scan");
-        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(dp(114), dp(66));
+        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(dp(76), dp(44));
         stopParams.leftMargin = dp(6);
         countdownRow.addView(babySharkStopButton, stopParams);
         content.addView(countdownRow, new LinearLayout.LayoutParams(-1, -2));
