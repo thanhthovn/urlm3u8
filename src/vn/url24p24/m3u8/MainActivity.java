@@ -294,6 +294,7 @@ public final class MainActivity extends Activity {
     private final ArrayList<String> babySharkStatusLog = new ArrayList<>();
     private final ArrayList<Integer> babySharkStatusColors = new ArrayList<>();
     private long babySharkNextRunAt;
+    private long babySharkRunStartedAt;
     private ForLongReport lastBabySharkReport;
     private String lastBabySharkResult;
     private int lastBabySharkResultColor = MUTED;
@@ -335,8 +336,7 @@ public final class MainActivity extends Activity {
             return;
         }
         appendBabySharkStatus("Dò kênh hoàn tất: " + scan.passed + " OK, " + scan.failed
-            + " kênh lỗi · Thời gian: " + scan.durationSeconds()
-            + " giây. Đang tải balance.json và idkey.tsv…", MUTED);
+            + " kênh lỗi. Đang tải balance.json và idkey.tsv…", MUTED);
         maintenanceWorker.execute(() -> {
             try {
                 PlaylistMaintenance.Balance balance = PlaylistMaintenance.loadBalance(this);
@@ -1660,6 +1660,7 @@ public final class MainActivity extends Activity {
         babySharkNextRunAt = 0;
         updateBabySharkCountdown();
         babySharkRun = true;
+        babySharkRunStartedAt = SystemClock.elapsedRealtime();
         incrementBabySharkRunCount();
         if (requireToken) {
             babySharkManualRun = false;
@@ -1818,6 +1819,19 @@ public final class MainActivity extends Activity {
         } catch (IOException error) {
             message = "URL m3u8 Scan lỗi: " + (TextUtils.isEmpty(error.getMessage()) ? "không cập nhật được GitHub." : error.getMessage());
             color = ALERT;
+        }
+        long durationSeconds = Math.max(0, (SystemClock.elapsedRealtime()
+            - babySharkRunStartedAt + 999) / 1000);
+        if (color == ALERT) {
+            message = "Scan lỗi. Thời gian thực hiện " + durationSeconds + " giây. " + message;
+        } else {
+            String detail = manualRun
+                ? "Hãy xem kết quả và Push thủ công nếu muốn."
+                : message.contains("undone.json")
+                    ? "Đã cập nhật undone.json."
+                    : "Đã cập nhật GitHub.";
+            message = "Scan hoàn tất. Thời gian thực hiện " + durationSeconds
+                + " giây. Sửa được " + report.changes.size() + " kênh. " + detail;
         }
         String result = message;
         int resultColor = color;

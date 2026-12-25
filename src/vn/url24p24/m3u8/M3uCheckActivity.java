@@ -156,7 +156,7 @@ public final class M3uCheckActivity extends Activity {
             if (saving) {
                 counts += "\nĐang lưu balance.json…";
             } else if (!running && !scan.cancelled) {
-                counts += "\nĐã lưu balance.json · Thời gian: " + scan.durationSeconds()
+                counts += "\nĐã lưu balance.json · Thời gian Dò kênh: " + scan.durationSeconds()
                     + " giây.";
             }
             summary.setText(counts);
