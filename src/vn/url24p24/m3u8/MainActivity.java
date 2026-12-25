@@ -708,7 +708,8 @@ public final class MainActivity extends Activity {
         topBar.addView(titleSlot, new LinearLayout.LayoutParams(0, -2, 1f));
 
         babySharkButton = addToolbarAction(topBar, "Cài đặt", this::openBabySharkSettings);
-        babySharkButton.setTextColor(BACKGROUND);
+        babySharkButton.setTextColor(isMacOsLightTheme()
+            ? Color.rgb(18, 35, 58) : BACKGROUND);
         babySharkButton.setBackground(rounded(SETTINGS_BUTTON_COLOR, SETTINGS_BUTTON_COLOR));
         updateBabySharkButton();
         babySharkPanel = buildBabySharkPanel();
